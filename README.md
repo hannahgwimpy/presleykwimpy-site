@@ -1,9 +1,26 @@
 # presleykwimpy.com
 
-Presley K. Wimpy, architecture & design.
+## Adding or changing a project (Presley, this part is for you)
 
-The site is an architect's desk in 3D: click an object (the model, the board, the trace roll, the pinned résumé) and the camera flies to it and opens a sheet.
+Everything lives in the **`projects`** folder. One folder per project; folders show up in name order (`01`, `02`, `03`…).
 
-Current state: prototype. Geometry and textures are procedural stand-ins; text in [BRACKETS] is a placeholder until her portfolio and résumé arrive.
+**Add a project:** open `projects`, click **Add file → Create new file**, type `03/info.txt` as the name, fill it in like this, then **Commit changes**:
 
-Run locally: open `index.html`, or `npx serve .`
+```
+title: Name of the project
+course: ARCH 231
+year: Fall 2026
+with: Libby Pooler, Sydney Henderson
+
+The description goes under the blank line. Any length; a blank line starts a new paragraph.
+```
+
+Leave any line empty if it doesn't apply.
+
+**Add images:** open the project's folder, click **Add file → Upload files**, and drag them in. JPG, PNG or PDF, any size. They show in file-name order, so name them `1.jpg`, `2.pdf`… to control it.
+
+**Edit text:** open `info.txt`, click the pencil, change it, **Commit changes**.
+
+**Remove an image or a project:** open the file, click **⋯ → Delete file**. Deleting every file in a folder removes the project.
+
+About a minute after any change, GitHub resizes the images and updates the site on its own (the **Actions** tab shows it running). Don't touch the `web` folder or `projects.json`; those are made automatically.

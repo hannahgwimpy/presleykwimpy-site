@@ -1,0 +1,25 @@
+{
+  "projects": [
+    {
+      "title": "Project 01",
+      "course": "",
+      "year": "",
+      "with": "",
+      "description": "Write the description here, under the blank line. Any length.",
+      "images": [
+        "web/01/rep - P_01 - 1 of 7.jpg",
+        "web/01/rep - P_01 - 4 of 7.jpg",
+        "web/01/rep - P_01 - 5 of 7.jpg",
+        "web/01/rep - P_01 - 7 of 7.jpg"
+      ]
+    },
+    {
+      "title": "A cabinet in eight moving parts, after Alvar Aalto",
+      "course": "",
+      "year": "",
+      "with": "Libby Pooler, Sydney Henderson",
+      "description": "Plywood and plexiglass, with specific cuts and steaming that make a seamless, tight-fit build.",
+      "images": []
+    }
+  ]
+}

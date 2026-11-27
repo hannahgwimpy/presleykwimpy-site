@@ -177,7 +177,7 @@ canvas#scene.hot { cursor: pointer; }
   // ── the presentation board, leaning against the wall behind the desk
   const board = new THREE.Group(); board.position.set(0.6, Y, -0.36); board.rotation.set(-0.16, -0.18, 0); desk.add(board)
   const bm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.01), [mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ map: boardTex, roughness: 0.9 }), mat({ color: 0xf4f2ec })]); bm.position.y = 0.35; board.add(bm)
-  pickable(board, 'project02', 'Board · Project 02')
+  pickable(board, 'project02', 'Board')
 
   // ── yellow trace roll and a torn sheet
   const trace = new THREE.Group(); trace.position.set(0.62, Y + 0.035, 0.22); trace.rotation.y = 0.5; desk.add(trace)
@@ -220,24 +220,6 @@ canvas#scene.hot { cursor: pointer; }
 
   // ── the sheets each object opens (placeholders until her portfolio arrives)
   const sheets = {
-    work: { no: 'A-100', html: `
-      <div class="spaced">W O R K</div>
-      <h2>On the desk</h2>
-      <div class="list">
-        <a href="#" data-go="project02"><span>Project 02 · cabinet</span><span>with L. Pooler, S. Henderson</span></a>
-        <a href="#"><span>A05: Skin · ARCH 231</span><span>with E. Paquit · Oct 2026</span></a>
-        <a href="#"><span>The Foundry</span><span>[course · year]</span></a>
-        <a href="#"><span>Chain-mesh model</span><span>basswood, paper clips</span></a>
-        <a href="#"><span>Mechanism diagram</span><span>[course · year]</span></a>
-      </div>
-      <div class="ph">[photo · the chain-mesh model, from above]</div>` },
-    project02: { no: 'A-101', html: `
-      <div class="spaced">P R O J E C T - 0 2</div>
-      <h2>A cabinet in eight moving parts, after Alvar Aalto</h2>
-      <p>Plywood and plexiglass, with specific cuts and steaming that make a seamless, tight-fit build.</p>
-      <div class="pair"><div class="ph">[elevations · plan]</div><div class="ph">[exploded axon]</div></div>
-      <div class="ph">[photo · the built cabinet]</div>
-      <p style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em">Presley Wimpy, Libby Pooler &amp; Sydney Henderson</p>` },
     about: { no: 'A-500', html: `
       <div class="spaced">A B O U T</div>
       <h2>[Presley, in her own words]</h2>
@@ -255,13 +237,30 @@ canvas#scene.hot { cursor: pointer; }
       </div>
       <div class="ph tall">[résumé PDF preview]</div>` },
   }
+  // work and project sheets come from projects.json (built from the projects/ folder)
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const spaced = (t) => esc(t.toUpperCase().split('').join(' '))
+  let projects = []
+  fetch('projects.json').then((r) => r.json()).then((d) => { projects = d.projects; if (at === 'work' || at.startsWith('p')) go(at) }).catch(() => {})
+  function sheetFor(id) {
+    if (id === 'work') return { no: 'A-100', html: `<div class="spaced">W O R K</div><h2>On the desk</h2><div class="list">` +
+      projects.map((p, i) => `<a href="#" data-go="p${i}"><span>${esc(p.title)}</span><span>${esc([p.course, p.year].filter(Boolean).join(' · '))}</span></a>`).join('') + `</div>` }
+    if (id === 'project02') id = 'p0'
+    const m = /^p(\d+)$/.exec(id), p = m && projects[+m[1]]
+    if (m) return p ? { no: 'A-1' + String(+m[1] + 1).padStart(2, '0'), html:
+      `<div class="spaced">${spaced('Project-' + String(+m[1] + 1).padStart(2, '0'))}</div><h2>${esc(p.title)}</h2>` +
+      (p.description ? p.description.split(/\n\s*\n/).map((t) => `<p>${esc(t)}</p>`).join('') : '') +
+      p.images.map((src) => `<img src="${encodeURI(src)}" alt="" loading="lazy" style="width:100%;display:block">`).join('') +
+      (p.with ? `<p style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em">With ${esc(p.with)}</p>` : '') } : null
+    return sheets[id]
+  }
   const sheet = document.getElementById('sheet'), body = document.getElementById('sheet-body'), back = document.getElementById('back'), hint = document.getElementById('hint'), sheetno = document.getElementById('sheetno')
   let at = 'home'
   function go(id) {
     if (id === 'lamp') { lampOn = !lampOn; return }
     at = id
-    const v = views[id]; cam.toPos.copy(v.pos); cam.toLook.copy(v.look)
-    const s = sheets[id]
+    const v = views[id] || views.project02; cam.toPos.copy(v.pos); cam.toLook.copy(v.look)
+    const s = sheetFor(id)
     if (s) { body.innerHTML = s.html; sheetno.textContent = s.no; body.scrollTop = 0; sheet.classList.add('open') } else sheet.classList.remove('open')
     back.hidden = id === 'home'
     hint.style.opacity = id === 'home' ? 1 : 0
