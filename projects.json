@@ -7,13 +7,14 @@
       "with": "",
       "description": "Write the description here, under the blank line. Any length.",
       "images": [
-        "web/01/rep - P_01 - 1 of 7.jpg",
         "web/01/rep - P_01 - 4 of 7.jpg",
         "web/01/rep - P_01 - 5 of 7.jpg",
         "web/01/rep - P_01 - 7 of 7.jpg",
         "web/01/rep - P_01 - final-compressed.jpg"
       ],
-      "process": []
+      "process": [
+        "web/01/process/rep - P_01 - 1 of 7.jpg"
+      ]
     },
     {
       "title": "A cabinet in eight moving parts, after Alvar Aalto",
