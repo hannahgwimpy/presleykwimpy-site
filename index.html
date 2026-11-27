@@ -43,7 +43,7 @@ canvas#scene.hot { cursor: pointer; }
 /* the sheet: what an object opens. Drawn like a pinned presentation board: a title block, spaced caps, drawings */
 .sheet { position: fixed; z-index: 2; right: max(24px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); width: min(520px, calc(100vw - 48px)); background: var(--paper); box-shadow: 0 30px 60px rgba(30, 26, 20, 0.22); display: flex; flex-direction: column; overflow: hidden; transform: translateX(calc(100% + 40px)); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
 .sheet.open { transform: none; }
-.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 28px 8px; display: flex; flex-direction: column; gap: 22px; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 14px; }
 .spaced { font: 400 12px/1 var(--mono); letter-spacing: 0.55em; text-align: center; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
 .sheet h2 { margin: 0; font: 300 46px/1 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
 .sheet p { margin: 0; font: 300 18px/1.5 var(--display); max-width: 60ch; }
@@ -78,6 +78,20 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
 .pages.scroll .page.text { position: sticky; top: 0; height: 100%; box-sizing: border-box; }
 .pages.scroll .page.pics { min-height: 100%; box-sizing: border-box; gap: clamp(16px, 2.5vw, 32px); padding: clamp(16px, 2.5vw, 32px); }
 .page.pics img { width: 100%; height: auto; display: block; }
+.pages.scroll, .pages.index { width: calc(100vw - 32px); height: calc(100vh - 96px); aspect-ratio: auto; }
+.pages.scroll { grid-template-columns: minmax(260px, 28%) 1fr; }
+.pages.scroll .page.text { padding: 28px 26px; gap: 14px; }
+.pages.scroll .page.pics { padding: 0; gap: 4px; background: #111; }
+.pages.index { grid-template-columns: 1fr; }
+.page.index { padding: 22px; gap: 16px; overflow-y: auto; }
+.ix-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.ix-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); grid-auto-rows: minmax(200px, 1fr); gap: 6px; }
+.ix-card { position: relative; overflow: hidden; background: #1a1918; display: block; }
+.ix-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.ix-card:hover img { transform: scale(1.04); }
+.ix-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 30px 14px 12px; background: linear-gradient(transparent, rgba(0,0,0,.65)); color: #fff; font: 400 22px/1.1 var(--display); }
+.ix-cap b { font: 500 11px/1 var(--mono); margin-right: 6px; vertical-align: 3px; }
+.ix-empty { display: block; width: 100%; height: 100%; background: repeating-linear-gradient(135deg, #2a2826 0 8px, #222 8px 16px); }
 .page.pic { padding: clamp(16px, 2.5vw, 32px); justify-content: center; align-items: center; }
 .page.pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .page .list a { font-size: 11px; }
@@ -86,7 +100,8 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
 .folio-nav button { background: none; border: 0; color: inherit; font: inherit; padding: 9px 12px; cursor: pointer; }
 .folio-nav span { padding: 0 6px; }
 @media (max-width: 760px) {
-  .pages.scroll { display: block; height: calc(100vh - 150px); margin-top: 30px; }
+  .pages.scroll { display: block; height: calc(100vh - 120px); margin-top: 20px; width: calc(100vw - 16px); }
+  .pages.index { width: calc(100vw - 16px); height: calc(100vh - 120px); margin-top: 20px; }
   .pages.scroll .page.text { position: static; height: auto; }
   .pages:not(.scroll) { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); aspect-ratio: auto; width: calc(100vw - 24px); height: calc(100vh - 170px); margin-top: 30px; }
   .page:first-child { border-right: 0; border-bottom: 1px solid #e2ded5; }
@@ -360,8 +375,8 @@ const num = (i) => String(i + 1).padStart(2, '0')
 const img = (src) => `<img src="${encodeURI(src)}" alt="" loading="lazy">`
 function buildFolio(projects) {
   let n = 0; const page = (cls, html) => `<div class="page ${cls}">${html}<span class="pno">${++n}</span></div>`
-  const spreads = [[page('text', `<div class="spaced">P O R T F O L I O</div><h2>Presley K. Wimpy</h2><p class="meta">Architecture &amp; Design</p>`),
-    page('text', `<div class="list">` + projects.map((p, i) => `<a href="#" data-spread="p${i}"><span>${num(i)} · ${esc(p.title)}</span><span>${esc([p.course, p.year].filter(Boolean).join(' · '))}</span></a>`).join('') + `</div>`)]]
+  const spreads = [{ cls: 'index', pages: [page('index', `<header class="ix-head"><h2>Portfolio</h2><p class="meta">Presley K. Wimpy · Architecture &amp; Design</p></header><div class="ix-grid">` +
+    projects.map((p, i) => `<a href="#" data-spread="p${i}" class="ix-card">${p.images[0] ? img(p.images[0]) : '<span class="ix-empty"></span>'}<span class="ix-cap"><b>${num(i)}</b> ${esc(p.title)}</span></a>`).join('') + `</div>`)] }]
   const ids = ['index']
   projects.forEach((p, i) => {
     spreads.push({ scroll: true, pages: [page('text', `<div class="spaced">${spaced('Project-' + num(i))}</div><h2>${esc(p.title)}</h2>` +
@@ -369,7 +384,7 @@ function buildFolio(projects) {
       (p.description ? p.description.split(/\n\s*\n/).map((t) => `<p>${esc(t)}</p>`).join('') : '') +
       (p.with ? `<p class="meta">With ${esc(p.with)}</p>` : '') + `<p class="meta">Scroll ↓</p>`), page('pics', p.images.map(img).join(''))] }); ids.push('p' + i)
   })
-  track.innerHTML = spreads.map((sp, i) => `<section class="spread" data-id="${ids[i]}"><div class="pages${sp.scroll ? ' scroll' : ''}">${(sp.pages || sp).join('')}</div></section>`).join('')
+  track.innerHTML = spreads.map((sp, i) => `<section class="spread" data-id="${ids[i]}"><div class="pages${sp.scroll ? ' scroll' : ''}${sp.cls ? ' ' + sp.cls : ''}">${(sp.pages || sp).join('')}</div></section>`).join('')
   countSpread()
 }
 const spreadsEl = () => [...track.children]
@@ -377,7 +392,7 @@ const cur = () => Math.round(track.scrollLeft / track.clientWidth)
 const toSpread = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
 function countSpread() { fcount.textContent = `${cur() + 1} / ${spreadsEl().length}` }
 track.addEventListener('scroll', countSpread, { passive: true })
-track.addEventListener('wheel', (e) => { if (e.target.closest('.pages.scroll')) return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY } }, { passive: false })
+track.addEventListener('wheel', (e) => { if (e.target.closest('.pages.scroll, .page.index')) return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY } }, { passive: false })
 track.addEventListener('click', (e) => { const a = e.target.closest('a[data-spread]'); if (!a) return; e.preventDefault(); toSpread(spreadsEl().findIndex((s) => s.dataset.id === a.dataset.spread)) })
 document.getElementById('folio-prev').addEventListener('click', () => toSpread(cur() - 1))
 document.getElementById('folio-next').addEventListener('click', () => toSpread(cur() + 1))
