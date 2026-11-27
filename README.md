@@ -19,6 +19,8 @@ Leave any line empty if it doesn't apply.
 
 **Add images:** open the project's folder, click **Add file → Upload files**, and drag them in. JPG, PNG or PDF, any size. They show in file-name order, so name them `1.jpg`, `2.pdf`… to control it.
 
+**Process pics:** on your computer, put them in a folder named `process`, then open the project's folder on GitHub, click **Add file → Upload files** and drag the whole `process` folder in. They show smaller and side by side under the main images. Everything else in the project folder is a main image and gets shown big.
+
 **Edit text:** open `info.txt`, click the pencil, change it, **Commit changes**.
 
 **Remove an image or a project:** open the file, click **⋯ → Delete file**. Deleting every file in a folder removes the project.

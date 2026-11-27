@@ -22,12 +22,16 @@ for d in sorted(p for p in proj.iterdir() if p.is_dir()):
     info = d / 'info.txt'
     head, _, desc = (info.read_text() if info.exists() else '').partition('\n\n')
     meta = {k.strip().lower(): v.strip() for k, _, v in (l.partition(':') for l in head.splitlines()) if k.strip()}
-    images = []
-    for f in sorted(f for f in d.iterdir() if f.suffix.lower() in IMG):
-        out = web / d.name / (f.stem + '.jpg'); to_web(f, out); keep.add(out)
-        images.append(out.relative_to(root).as_posix())
+    def pics(folder, sub):
+        got = []
+        for f in sorted(f for f in folder.iterdir() if f.suffix.lower() in IMG) if folder.is_dir() else []:
+            out = web / d.name / sub / (f.stem + '.jpg'); to_web(f, out); keep.add(out)
+            got.append(out.relative_to(root).as_posix())
+        return got
+    images = pics(d, '')
+    process = pics(d / 'process', 'process')  # smaller, side by side, after the main images
     projects.append({'title': meta.get('title') or d.name, 'course': meta.get('course', ''), 'year': meta.get('year', ''),
-                     'with': meta.get('with', ''), 'description': desc.strip(), 'images': images})
+                     'with': meta.get('with', ''), 'description': desc.strip(), 'images': images, 'process': process})
 for f in web.rglob('*.jpg') if web.exists() else []:
     if f not in keep: f.unlink()
 (root / 'projects.json').write_text(json.dumps({'projects': projects}, indent=2) + '\n')

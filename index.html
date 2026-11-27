@@ -80,6 +80,12 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
 .pages.scroll .page.text { position: sticky; top: 0; height: 100%; box-sizing: border-box; }
 .pages.scroll .page.pics { min-height: 100%; box-sizing: border-box; gap: clamp(16px, 2.5vw, 32px); padding: clamp(16px, 2.5vw, 32px); }
 .page.pics img { width: 100%; height: auto; display: block; }
+.page.pics > img { width: 100%; height: calc(100vh - 96px); object-fit: contain; background: #111; opacity: 0; transform: translateY(24px) scale(0.985); transition: opacity .9s ease, transform 1.1s cubic-bezier(.2,.8,.2,1); }
+.page.pics > img.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .page.pics > img { opacity: 1; transform: none; transition: none; } }
+.proc-h { margin: 18px 14px 4px !important; font: 500 11px/1 var(--mono) !important; letter-spacing: 0.12em; text-transform: uppercase; color: #bdb6aa; }
+.proc { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px; }
+.proc img { aspect-ratio: 4 / 3; object-fit: cover; }
 .pages.scroll, .pages.index { width: calc(100vw - 32px); height: calc(100vh - 96px); aspect-ratio: auto; }
 .pages.scroll { grid-template-columns: minmax(260px, 28%) 1fr; }
 .pages.scroll .page.text { padding: 28px 26px; gap: 14px; }
@@ -391,9 +397,11 @@ function buildFolio(projects) {
     spreads.push({ scroll: true, pages: [page('text', `<div class="spaced">${spaced('Project-' + num(i))}</div><h2>${esc(p.title)}</h2>` +
       `<p class="meta">${esc([p.course, p.year].filter(Boolean).join(' · '))}</p>` +
       (p.description ? p.description.split(/\n\s*\n/).map((t) => `<p>${esc(t)}</p>`).join('') : '') +
-      (p.with ? `<p class="meta">With ${esc(p.with)}</p>` : '') + `<p class="meta">Scroll ↓</p>`), page('pics', p.images.map(img).join(''))] }); ids.push('p' + i)
+      (p.with ? `<p class="meta">With ${esc(p.with)}</p>` : '') + `<p class="meta">Scroll ↓</p>`), page('pics', p.images.map(img).join('') + ((p.process || []).length ? `<p class="proc-h">Process</p><div class="proc">${p.process.map(img).join('')}</div>` : ''))] }); ids.push('p' + i)
   })
   track.innerHTML = spreads.map((sp, i) => `<section class="spread" data-id="${ids[i]}"><div class="pages${sp.scroll ? ' scroll' : ''}${sp.cls ? ' ' + sp.cls : ''}">${(sp.pages || sp).join('')}</div></section>`).join('')
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { threshold: 0.15 })
+  track.querySelectorAll('.page.pics > img').forEach((el) => io.observe(el))
   countSpread()
 }
 const spreadsEl = () => [...track.children]
