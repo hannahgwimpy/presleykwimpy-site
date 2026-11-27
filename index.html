@@ -15,25 +15,29 @@
   --display: 'Instrument Serif', Georgia, serif;
   --mono: 'Inter Tight', system-ui, sans-serif;
   color-scheme: light;
+  --room: radial-gradient(120% 90% at 50% 30%, #f1e7da 0%, #dccbb6 55%, #b79e85 100%) fixed;
+  --text: #161514; --glass: rgba(255, 250, 242, 0.62);
 }
+:root[data-theme="dark"] { color-scheme: dark; --room: radial-gradient(120% 90% at 40% 35%, #3a2c22 0%, #1d1713 55%, #0c0a09 100%) fixed; --text: #f1e9dc; --glass: rgba(40, 32, 26, 0.6); }
+.theme { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 22px); right: max(20px, env(safe-area-inset-right, 0px)); width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); font: 16px/1 var(--mono); cursor: pointer; }
 html, body { height: 100%; }
-body { background: radial-gradient(120% 90% at 50% 30%, #f1e7da 0%, #dccbb6 55%, #b79e85 100%) fixed; color: var(--ink); overflow: hidden; font-family: var(--mono); }
+body { background: var(--room); transition: background .6s; color: var(--ink); overflow: hidden; font-family: var(--mono); }
 canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
 canvas#scene.hot { cursor: pointer; }
 
 /* Henry's chips, top left: who, what, the time */
 .chips { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 20px); left: max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.chip { color: var(--ink); font: 400 13px/1.2 var(--mono); letter-spacing: 0.01em; }
+.chip { color: var(--text); transition: color .6s; font: 400 13px/1.2 var(--mono); letter-spacing: 0.01em; }
 .chip:first-child { font: 400 34px/1 var(--display); letter-spacing: -0.01em; }
 .chip.time { display: none; }
 .chip.time { font-variant-numeric: tabular-nums; }
 
 /* what you're pointing at, bottom centre */
-.hint { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); background: rgba(255, 250, 242, 0.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); font: italic 400 19px/1 var(--display); padding: 10px 18px; border-radius: 999px; white-space: nowrap; pointer-events: none; transition: opacity .25s; }
+.hint { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); font: italic 400 19px/1 var(--display); padding: 10px 18px; border-radius: 999px; white-space: nowrap; pointer-events: none; transition: opacity .25s; }
 .hint .cur { display: none; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.back { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 22px); right: max(20px, env(safe-area-inset-right, 0px)); background: rgba(255, 250, 242, 0.7); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--ink); border: 0; border-radius: 999px; font: 500 13px/1 var(--mono); padding: 10px 16px; cursor: pointer; }
+.back { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 22px); right: calc(max(20px, env(safe-area-inset-right, 0px)) + 48px); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); border: 0; border-radius: 999px; font: 500 13px/1 var(--mono); padding: 10px 16px; cursor: pointer; }
 .back:focus-visible, .chip:focus-visible, .sheet a:focus-visible { outline: 2px solid var(--pin); outline-offset: 2px; }
 
 /* the sheet: what an object opens. Drawn like a pinned presentation board: a title block, spaced caps, drawings */
@@ -70,6 +74,10 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
 .page h2 { margin: 0; font: 300 clamp(30px, 3.4vw, 48px)/1 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
 .page p { margin: 0; font: 300 clamp(15px, 1.3vw, 18px)/1.5 var(--display); max-width: 52ch; }
 .page p.meta { font: 400 11px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--rule); }
+.pages.scroll { aspect-ratio: auto; height: calc(100vh - 130px); overflow-y: auto; align-items: start; overscroll-behavior: contain; scrollbar-width: thin; }
+.pages.scroll .page.text { position: sticky; top: 0; height: 100%; box-sizing: border-box; }
+.pages.scroll .page.pics { min-height: 100%; box-sizing: border-box; gap: clamp(16px, 2.5vw, 32px); padding: clamp(16px, 2.5vw, 32px); }
+.page.pics img { width: 100%; height: auto; display: block; }
 .page.pic { padding: clamp(16px, 2.5vw, 32px); justify-content: center; align-items: center; }
 .page.pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .page .list a { font-size: 11px; }
@@ -78,7 +86,9 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
 .folio-nav button { background: none; border: 0; color: inherit; font: inherit; padding: 9px 12px; cursor: pointer; }
 .folio-nav span { padding: 0 6px; }
 @media (max-width: 760px) {
-  .pages { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); aspect-ratio: auto; width: calc(100vw - 24px); height: calc(100vh - 170px); margin-top: 30px; }
+  .pages.scroll { display: block; height: calc(100vh - 150px); margin-top: 30px; }
+  .pages.scroll .page.text { position: static; height: auto; }
+  .pages:not(.scroll) { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); aspect-ratio: auto; width: calc(100vw - 24px); height: calc(100vh - 170px); margin-top: 30px; }
   .page:first-child { border-right: 0; border-bottom: 1px solid #e2ded5; }
 }
 @media (max-width: 640px) {
@@ -95,7 +105,8 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
   <span class="chip">Architecture &amp; Design</span>
   <span class="chip time" id="clock">--:--:--</span>
 </div>
-<div class="hint" id="hint">Pick something up</div>
+<div class="hint" id="hint">Click an item</div>
+<button class="theme" id="theme" aria-label="Switch to dark mode">☾</button>
 <button class="back" id="back" hidden>← Desk</button>
 
 <div class="folio" id="folio" hidden>
@@ -156,13 +167,43 @@ const Y = 0.76, DW = 1.8, DD = 0.85, DT = 0.04
 const oak = (rx, ry, rot = Math.PI / 2) => { const m = pbr('oak_veneer_01', rx, ry, {}, rot); return new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, aoMap: m.aoMap, color: 0x8f5440, roughness: 0.8, clearcoat: 0.6, clearcoatRoughness: 0.28, envMapIntensity: 1.0 }) }
 const oakTop = oak(0.9, 1.9), oakLeg = oak(0.15, 1.0, 0)
 const desk = new THREE.Group(); scene.add(desk)
-const top = new THREE.Mesh(new RoundedBoxGeometry(DW, DT, DD, 4, 0.008), oakTop); top.position.y = Y - DT / 2; top.castShadow = top.receiveShadow = true; desk.add(top)
-const apronM = oakLeg
-for (const z of [-DD / 2 + 0.06, DD / 2 - 0.06]) { const a = new THREE.Mesh(new THREE.BoxGeometry(DW - 0.16, 0.08, 0.022), apronM); a.position.set(0, Y - DT - 0.04, z); a.castShadow = true; desk.add(a) }
-for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-  const g = new THREE.CylinderGeometry(0.026, 0.016, Y - DT, 4, 1); g.rotateY(Math.PI / 4)
-  const l = new THREE.Mesh(g, oakLeg); l.position.set(x * (DW / 2 - 0.07), (Y - DT) / 2, z * (DD / 2 - 0.07)); l.castShadow = true; desk.add(l)
+const gilt = new THREE.MeshPhysicalMaterial({ color: 0xd8a64a, metalness: 1, roughness: 0.28, clearcoat: 0.3 })
+// top: thick slab with a soft ogee edge (bevelled extrude), a gilt bead under the lip
+const topShape = new THREE.Shape(); { const w = DW / 2 - 0.02, d = DD / 2 - 0.02, r = 0.05; topShape.moveTo(-w + r, -d); topShape.lineTo(w - r, -d); topShape.quadraticCurveTo(w, -d, w, -d + r); topShape.lineTo(w, d - r); topShape.quadraticCurveTo(w, d, w - r, d); topShape.bezierCurveTo(w * 0.4, d + 0.025, -w * 0.4, d + 0.025, -w + r, d); topShape.quadraticCurveTo(-w, d, -w, d - r); topShape.lineTo(-w, -d + r); topShape.quadraticCurveTo(-w, -d, -w + r, -d) }
+const topG = new THREE.ExtrudeGeometry(topShape, { depth: DT - 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.018, bevelSegments: 8, curveSegments: 48 }); topG.rotateX(-Math.PI / 2)
+{ const uv = topG.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / DW + 0.5, uv.getY(k) / DD + 0.5) }
+const top = new THREE.Mesh(topG, oakTop); top.position.y = Y - DT + 0.01; top.castShadow = top.receiveShadow = true; desk.add(top)
+const bead = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(topShape.getSpacedPoints(160).map((v) => new THREE.Vector3(v.x * 0.985, 0, -v.y * 0.985)), true), 320, 0.005, 8, true), gilt); bead.position.y = Y - DT - 0.004; desk.add(bead)
+// aprons: a serpentine skirt with a scalloped hem, dropping to a gilt shell in the middle
+function apron(len, drop) {
+  const h = 0.06, sh = new THREE.Shape(); sh.moveTo(-len / 2, 0); sh.lineTo(len / 2, 0); sh.lineTo(len / 2, -h)
+  sh.bezierCurveTo(len * 0.38, -h * 0.55, len * 0.3, -h * 1.25, len * 0.2, -h * 0.85); sh.bezierCurveTo(len * 0.1, -h * 0.55, len * 0.05, -h * drop, 0, -h * drop)
+  sh.bezierCurveTo(-len * 0.05, -h * drop, -len * 0.1, -h * 0.55, -len * 0.2, -h * 0.85); sh.bezierCurveTo(-len * 0.3, -h * 1.25, -len * 0.38, -h * 0.55, -len / 2, -h); sh.closePath()
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 3, curveSegments: 32 })
+  const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 2, uv.getY(k) * 2)
+  return g
 }
+function shell() { const g = new THREE.Group(); for (let k = -4; k <= 4; k++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 8), gilt); f.scale.set(0.55, 2.6, 0.5); f.position.set(Math.sin(k * 0.3) * 0.022, Math.cos(k * 0.3) * 0.022, 0); f.rotation.z = -k * 0.3; g.add(f) } const c = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 8), gilt); g.add(c); return g }
+for (const [len, x, z, ry, drop] of [[DW - 0.16, 0, DD / 2 - 0.03, 0, 1.7], [DW - 0.16, 0, -DD / 2 + 0.05, 0, 1.2], [DD - 0.16, DW / 2 - 0.05, 0, Math.PI / 2, 1.4], [DD - 0.16, -DW / 2 + 0.05, 0, Math.PI / 2, 1.4]]) {
+  const a = new THREE.Mesh(apron(len, drop), oakLeg); a.position.set(x, Y - DT, z); a.rotation.y = ry; if (ry) a.position.x += x > 0 ? -0.01 : 0.01; a.castShadow = true; desk.add(a)
+  if (z > 0 || Math.abs(x) > 0) { const sh = shell(); sh.position.set(x + (ry ? (x > 0 ? 0.012 : -0.012) : 0), Y - DT - 0.06 * drop + 0.02, z + (ry ? 0 : 0.026)); sh.rotation.y = ry ? (x > 0 ? Math.PI / 2 : -Math.PI / 2) : 0; desk.add(sh) }
+}
+// cabriole legs: swept along an S-curve, swelling at the knee, slim at the ankle, a gilt scroll foot
+function cabriole(sx, sz) {
+  const out = new THREE.Vector3(sx, 0, sz).normalize(), up = (y, o) => new THREE.Vector3(0, y, 0).addScaledVector(out, o)
+  const curve = new THREE.CatmullRomCurve3([up(Y - DT, 0), up(Y - 0.15, 0.035), up(Y - 0.3, 0.005), up(0.25, -0.03), up(0.08, -0.008), up(0.018, 0.03)])
+  const R = (t) => 0.024 + 0.016 * Math.exp(-((t - 0.12) ** 2) / 0.006) - 0.01 * Math.exp(-((t - 0.78) ** 2) / 0.01) + 0.004 * t
+  const segs = 90, rad = 20, pos = [], idx = [], uvs = []
+  for (let i = 0; i <= segs; i++) { const t = i / segs, c = curve.getPointAt(t), tan = curve.getTangentAt(t), n = new THREE.Vector3(1, 0, 0).cross(tan).normalize(), b = tan.clone().cross(n).normalize()
+    for (let j = 0; j <= rad; j++) { const q = (j / rad) * Math.PI * 2, r = R(t); pos.push(c.x + r * (Math.cos(q) * n.x + Math.sin(q) * b.x), c.y + r * (Math.cos(q) * n.y + Math.sin(q) * b.y), c.z + r * (Math.cos(q) * n.z + Math.sin(q) * b.z)); uvs.push(j / rad * 0.3, t * 2) } }
+  for (let i = 0; i < segs; i++) for (let j = 0; j < rad; j++) { const a = i * (rad + 1) + j, b = a + rad + 1; idx.push(a, b, a + 1, b, b + 1, a + 1) }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals()
+  const leg = new THREE.Group(), m = new THREE.Mesh(g, oakLeg); m.castShadow = true; leg.add(m)
+  const knee = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 10, 24, Math.PI * 1.3), gilt); knee.position.copy(curve.getPointAt(0.14)).addScaledVector(out, 0.035); knee.lookAt(knee.position.clone().add(out)); leg.add(knee)
+  const foot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 24, 16), gilt); foot.scale.set(1, 0.55, 1); foot.position.copy(up(0.016, 0.034)); foot.castShadow = true; leg.add(foot)
+  return leg
+}
+for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = cabriole(sx, sz); l.position.set(sx * (DW / 2 - 0.08), 0, sz * (DD / 2 - 0.08)); desk.add(l) }
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor)
 
 // ── cutting mat (canvas drawn: dark green, fine grid, worn)
@@ -219,7 +260,6 @@ const pickable = (obj, id, label) => { Object.assign(obj.userData, { id, label }
 const lm = new THREE.LoadingManager()
 lm.setURLModifier((u) => u.replace(/Models\/gltf\/1k\/([^/]+)\/textures\/(.+)_1k\.jpg$/, 'Models/jpg/2k/$1/$2_2k.jpg'))
 const gl = new GLTFLoader(lm)
-let lampHead = null
 function place(name, x, z, ry, opts = {}) {
   return new Promise((res) => gl.load(`${PH}Models/gltf/1k/${name}/${name}_1k.gltf`, (g) => {
     const o = g.scene; if (opts.hide) o.traverse((m) => { if (m.name === opts.hide) m.visible = false }); o.rotation.y = ry; if (opts.scale) o.scale.setScalar(opts.scale)
@@ -228,12 +268,11 @@ function place(name, x, z, ry, opts = {}) {
     desk.add(o); o.updateMatrixWorld(true); const wb = new THREE.Box3(); o.traverse((m) => { if (m.isMesh && m.visible) wb.expandByObject(m) }); o.userData.box = wb; if (opts.shadow !== false) contact(wb, opts.shadowK || 1.25); if (opts.id) pickable(o, opts.id, opts.label); res(o)
   }))
 }
-place('binder_notebook', -0.16, 0.1, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'binder_notebook', id: 'portfolio', label: 'Portfolio' }).then((o) => {
+place('binder_notebook', -0.12, 0.12, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'binder_notebook', id: 'portfolio', label: 'Portfolio' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3())
   tent('portfolio', b.max.x + 0.07, b.max.z + 0.02, 0.12, 'portfolio', 'Portfolio')
 })
 place('vintage_video_camera', 0.48, -0.1, -2.4, { id: 'about', label: 'About' }).then(() => tent('about me', 0.62, 0.0, 0.12, 'about', 'About'))
-place('desk_lamp_arm_01', -0.72, -0.26, 0.7, { scale: 0.75, id: 'lamp', label: 'Switch the light', shadow: false }).then((o) => { lampHead = o })
 
 // ── the résumé: one sheet on the desk, a little askew
 const paper = tex(850, 1100, (x, w, h) => {
@@ -247,7 +286,39 @@ const res = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), new THREE.Mesh
 pickable(res, 'resume', 'Résumé')
 
 // the lamp's own light: warm, a pool on the mat
-const spot = new THREE.SpotLight(0xffd9a8, 6, 3, 0.7, 0.75, 1.6); spot.position.set(-0.45, Y + 0.55, -0.05); spot.target.position.set(-0.1, Y, 0.1)
+// ── the lamp: an Anglepoise, built so it can be posed. Cast-iron base, chrome arms and springs, enamel shade
+const lamp = new THREE.Group(); desk.add(lamp)
+const chrome = new THREE.MeshPhysicalMaterial({ color: 0xd8d8d8, metalness: 1, roughness: 0.18 })
+const iron = new THREE.MeshPhysicalMaterial({ color: 0x1c1b1a, metalness: 0.4, roughness: 0.45, clearcoat: 0.6 })
+const enamel = new THREE.MeshPhysicalMaterial({ color: 0x1f3d34, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 })
+const rod = (a, b, r, m) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 20); const o = new THREE.Mesh(g, m); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; lamp.add(o); return o }
+const knuckle = (p, r = 0.011) => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), iron); k.position.copy(p); k.castShadow = true; lamp.add(k) }
+const spring = (a, b, r = 0.006, turns = 26) => { const d = b.clone().sub(a), L = d.length(); const pts = []; for (let i = 0; i <= turns * 12; i++) { const t = i / (turns * 12), q = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(q) * r, t * L, Math.sin(q) * r)) } const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 12, 0.0011, 6), chrome); o.position.copy(a); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; lamp.add(o) }
+const LB = new THREE.Vector3(-0.66, Y, -0.24)
+const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.022, 48), iron); base1.position.set(LB.x, Y + 0.011, LB.z); base1.castShadow = base1.receiveShadow = true; lamp.add(base1)
+const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.068, 0.018, 48), iron); base2.position.set(LB.x, Y + 0.031, LB.z); base2.castShadow = true; lamp.add(base2)
+const pivot = new THREE.Vector3(LB.x, Y + 0.06, LB.z), elbow = new THREE.Vector3(-0.62, Y + 0.42, -0.31), wrist = new THREE.Vector3(-0.34, Y + 0.47, -0.06)
+const side = new THREE.Vector3(0.012, 0, -0.008)
+rod(new THREE.Vector3(LB.x, Y + 0.04, LB.z), pivot, 0.008, iron); knuckle(pivot, 0.014)
+rod(pivot.clone().add(side), elbow.clone().add(side), 0.0045, chrome); rod(pivot.clone().sub(side), elbow.clone().sub(side), 0.0045, chrome)
+spring(pivot.clone().add(new THREE.Vector3(0.03, 0.01, 0.02)), elbow.clone().lerp(pivot, 0.45).add(new THREE.Vector3(0.025, 0, 0.02)))
+spring(pivot.clone().add(new THREE.Vector3(-0.02, 0.01, 0.03)), elbow.clone().lerp(pivot, 0.5).add(new THREE.Vector3(-0.02, 0, 0.03)))
+knuckle(elbow, 0.012)
+rod(elbow.clone().add(side), wrist.clone().add(side), 0.0042, chrome); rod(elbow.clone().sub(side), wrist.clone().sub(side), 0.0042, chrome)
+spring(elbow.clone().add(new THREE.Vector3(0, 0.02, 0)), elbow.clone().lerp(wrist, 0.4).add(new THREE.Vector3(0, 0.03, 0)), 0.005, 18)
+knuckle(wrist, 0.01)
+const prof = [[0.006, 0], [0.014, 0.004], [0.016, 0.03], [0.024, 0.05], [0.05, 0.085], [0.07, 0.115], [0.072, 0.12]].map(([r, y]) => new THREE.Vector2(r, -y))
+const shade = new THREE.Group(); shade.position.copy(wrist); lamp.add(shade)
+const shOut = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), enamel); shOut.castShadow = true; shade.add(shOut)
+const shIn = new THREE.Mesh(new THREE.LatheGeometry(prof.map((v) => new THREE.Vector2(v.x * 0.97, v.y)), 64), new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.6, side: THREE.BackSide })); shade.add(shIn)
+const bulbM = new THREE.MeshStandardMaterial({ color: 0xfff6e8, emissive: 0xffd9a0, emissiveIntensity: 1.5 })
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 24, 16), bulbM); bulb.position.y = -0.075; shade.add(bulb)
+const aim = new THREE.Vector3(-0.16, Y, 0.1)
+shade.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), aim.clone().sub(wrist).normalize())
+lamp.traverse((m) => { if (m.isMesh) m.receiveShadow = true })
+pickable(lamp, 'lamp', 'Lights')
+const bulbW = new THREE.Vector3(); shade.updateMatrixWorld(true); bulb.getWorldPosition(bulbW)
+const spot = new THREE.SpotLight(0xffd9a8, 6, 3, 0.62, 0.7, 1.6); spot.position.copy(bulbW); spot.target.position.copy(aim)
 spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.radius = 6; spot.shadow.bias = -0.0004
 scene.add(spot, spot.target)
 let coverTo = 0
@@ -293,14 +364,12 @@ function buildFolio(projects) {
     page('text', `<div class="list">` + projects.map((p, i) => `<a href="#" data-spread="p${i}"><span>${num(i)} · ${esc(p.title)}</span><span>${esc([p.course, p.year].filter(Boolean).join(' · '))}</span></a>`).join('') + `</div>`)]]
   const ids = ['index']
   projects.forEach((p, i) => {
-    const imgs = p.images.slice()
-    spreads.push([page('text', `<div class="spaced">${spaced('Project-' + num(i))}</div><h2>${esc(p.title)}</h2>` +
+    spreads.push({ scroll: true, pages: [page('text', `<div class="spaced">${spaced('Project-' + num(i))}</div><h2>${esc(p.title)}</h2>` +
       `<p class="meta">${esc([p.course, p.year].filter(Boolean).join(' · '))}</p>` +
       (p.description ? p.description.split(/\n\s*\n/).map((t) => `<p>${esc(t)}</p>`).join('') : '') +
-      (p.with ? `<p class="meta">With ${esc(p.with)}</p>` : '')), page('pic', imgs.length ? img(imgs.shift()) : '')]); ids.push('p' + i)
-    while (imgs.length) { spreads.push([page('pic', img(imgs.shift())), page('pic', imgs.length ? img(imgs.shift()) : '')]); ids.push('') }
+      (p.with ? `<p class="meta">With ${esc(p.with)}</p>` : '') + `<p class="meta">Scroll ↓</p>`), page('pics', p.images.map(img).join(''))] }); ids.push('p' + i)
   })
-  track.innerHTML = spreads.map((sp, i) => `<section class="spread" data-id="${ids[i]}"><div class="pages">${sp.join('')}</div></section>`).join('')
+  track.innerHTML = spreads.map((sp, i) => `<section class="spread" data-id="${ids[i]}"><div class="pages${sp.scroll ? ' scroll' : ''}">${(sp.pages || sp).join('')}</div></section>`).join('')
   countSpread()
 }
 const spreadsEl = () => [...track.children]
@@ -308,7 +377,7 @@ const cur = () => Math.round(track.scrollLeft / track.clientWidth)
 const toSpread = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
 function countSpread() { fcount.textContent = `${cur() + 1} / ${spreadsEl().length}` }
 track.addEventListener('scroll', countSpread, { passive: true })
-track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY } }, { passive: false })
+track.addEventListener('wheel', (e) => { if (e.target.closest('.pages.scroll')) return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY } }, { passive: false })
 track.addEventListener('click', (e) => { const a = e.target.closest('a[data-spread]'); if (!a) return; e.preventDefault(); toSpread(spreadsEl().findIndex((s) => s.dataset.id === a.dataset.spread)) })
 document.getElementById('folio-prev').addEventListener('click', () => toSpread(cur() - 1))
 document.getElementById('folio-next').addEventListener('click', () => toSpread(cur() + 1))
@@ -318,7 +387,7 @@ let folioTimer = 0
 const sheet = document.getElementById('sheet'), body = document.getElementById('sheet-body'), back = document.getElementById('back'), hint = document.getElementById('hint'), sheetno = document.getElementById('sheetno')
 let at = 'home'
 function go(id) {
-  if (id === 'lamp') { lampOn = !lampOn; return }
+  if (id === 'lamp') { setTheme(theme === 'dark' ? 'light' : 'dark'); return }
   at = id
   const v = views[id]; cam.toPos.copy(v.pos); cam.toLook.copy(v.look)
   clearTimeout(folioTimer); coverTo = id === 'portfolio' ? Math.PI : 0
@@ -339,7 +408,7 @@ addEventListener('keydown', (e) => {
 
 // ── pointing and clicking
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), par = new THREE.Vector2()
-let hovered = null, lampOn = true
+let hovered = null
 const pick = (cx, cy) => {
   const r = canvas.getBoundingClientRect(); ptr.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1)
   ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(pickables, true)[0]
@@ -350,7 +419,7 @@ canvas.addEventListener('pointermove', (e) => {
   const u = pick(e.clientX, e.clientY)
   hovered = u && u.id ? u : null
   canvas.classList.toggle('hot', !!hovered)
-  if (at === 'home') { hint.innerHTML = hovered ? hovered.label : 'Pick something up'; hint.style.opacity = 1 }
+  if (at === 'home') { hint.innerHTML = hovered ? hovered.label : 'Click an item'; hint.style.opacity = 1 }
 })
 canvas.addEventListener('click', (e) => { const u = pick(e.clientX, e.clientY); if (u && u.id) go(u.id); else if (at !== 'home') go('home') })
 
@@ -361,15 +430,23 @@ function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, 
   views.home.pos.set(...(w < h ? [1.75, 1.95, 2.55] : [1.2, 1.28, 1.45])); if (at === 'home') cam.toPos.copy(views.home.pos) }
 addEventListener('resize', size); size()
 const tmp = new THREE.Vector3(), clk = new THREE.Clock()
-let lampK = 1
+let theme = 'light'
+try { theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch { theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }
+const themeBtn = document.getElementById('theme')
+function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t) } catch {} ; themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); themeBtn.textContent = t === 'dark' ? '☀︎' : '☾' }
+themeBtn.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark')); setTheme(theme)
+let night = theme === 'dark' ? 1 : 0
 function frame() {
   const dt = Math.min(0.05, clk.getDelta())
   const k = reduce ? 1 : 1 - Math.pow(0.025, dt)
   cam.pos.lerp(cam.toPos, k); cam.look.lerp(cam.toLook, k)
   tmp.copy(cam.pos); if (at === 'home' && !reduce) { tmp.x += par.x * 0.12; tmp.y -= par.y * 0.06 }
   camera.position.copy(tmp); camera.lookAt(cam.look)
-  lampK += ((lampOn ? 1 : 0) - lampK) * Math.min(1, dt * 8)
-  spot.intensity = 6 * lampK
+  night += ((theme === 'dark' ? 1 : 0) - night) * (reduce ? 1 : Math.min(1, dt * 5))
+  scene.environmentIntensity = 0.75 - 0.66 * night
+  key.intensity = 1.6 - 1.45 * night; key.color.setRGB(1 - 0.35 * night, 0.94 - 0.2 * night, 0.86)
+  spot.intensity = 3 + 11 * night; bulbM.emissiveIntensity = 1.2 + 3 * night
+  renderer.toneMappingExposure = 1.0 - 0.1 * night
   renderer.render(scene, camera)
   requestAnimationFrame(frame)
 }
