@@ -241,7 +241,10 @@ function stick(m, x, y, z, rz) { m.position.set(x, y, z); m.rotation.z = rz; des
 // a folded card standing on the desk, handwritten, the way models are labelled at a crit
 // washi tape: translucent, patterned, torn ends, a printed label
 const WASHI = { sage: ['#6f8e5e', '#55724a'], clay: ['#c4735d', '#a35a46'], butter: ['#d9ac3c', '#b88c26'] }
-function washiTex(text, kind, W = 1024, H = 160) {
+const measure = document.createElement('canvas').getContext('2d')
+function washiTex(text, kind, H = 160) {
+  measure.font = '400 104px "Instrument Serif", Georgia, serif'
+  const W = Math.ceil(measure.measureText(text).width + 120)
   const [base, ink] = WASHI[kind]
   const r = (a, b) => a + Math.random() * (b - a)
   return tex(W, H, (x, w, h) => {
@@ -263,8 +266,9 @@ function washiTex(text, kind, W = 1024, H = 160) {
     x.fillText(text, w / 2, h / 2 + 6); x.restore()
   })
 }
-function washi(text, kind, len) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, len * 160 / 1024), new THREE.MeshStandardMaterial({ map: washiTex(text, kind), transparent: true, roughness: 0.8, envMapIntensity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+function washi(text, kind, hgt = 0.042) {
+  const map = washiTex(text, kind), len = hgt * map.image.width / map.image.height
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, hgt), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.8, envMapIntensity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
   m.renderOrder = 3; m.receiveShadow = true; return m
 }
 
@@ -287,11 +291,11 @@ function place(name, x, z, ry, opts = {}) {
 }
 place('binder_notebook', -0.12, 0.12, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'binder_notebook', id: 'portfolio', label: 'Portfolio' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3())
-  { const t = washi('portfolio', 'sage', 0.19); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
+  { const t = washi('portfolio', 'sage'); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
 })
 place('vintage_video_camera', 0.48, -0.1, -2.4, { id: 'about', label: 'About' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3())
-  const t = washi('about me', 'clay', 0.17); t.rotation.set(-Math.PI / 2, 0, 0.18); t.position.set(c.x - 0.01, Y + 0.0006, b.max.z + 0.035); desk.add(t); pickable(t, 'about', 'About')
+  const t = washi('about me', 'clay'); t.rotation.set(-Math.PI / 2, 0, 0.18); t.position.set(c.x + 0.02, Y + 0.0006, b.max.z + 0.018); desk.add(t); pickable(t, 'about', 'About')
 })
 
 // ── the résumé: one sheet on the desk, a little askew
@@ -352,7 +356,7 @@ const views = {
   resume: { pos: V(0.45, 1.25, 0.42), look: V(0.4, 0.76, 0.18) },
 }
 const cam = { pos: views.home.pos.clone(), look: views.home.look.clone(), toPos: views.home.pos.clone(), toLook: views.home.look.clone() }
-{ res.updateMatrixWorld(true); const e = res.localToWorld(new THREE.Vector3(0.02, 0.279 / 2 - 0.004, 0)); const t = washi('résumé', 'butter', 0.16); t.rotation.set(-Math.PI / 2, 0, -0.22 + 0.1); t.position.set(e.x, Y + 0.0014, e.z); desk.add(t); pickable(t, 'resume', 'Résumé') }
+{ res.updateMatrixWorld(true); const e = res.localToWorld(new THREE.Vector3(0.02, 0.279 / 2 - 0.004, 0)); const t = washi('résumé', 'butter'); t.rotation.set(-Math.PI / 2, 0, -0.22 + 0.1); t.position.set(e.x, Y + 0.0014, e.z); desk.add(t); pickable(t, 'resume', 'Résumé') }
 // ── the sheets each object opens (placeholders until her portfolio arrives)
 const sheets = {
   about: { no: 'A-500', html: `
