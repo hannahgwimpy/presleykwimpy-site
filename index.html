@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Presley's Desk</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -54,6 +55,30 @@ canvas#scene.hot { cursor: pointer; }
 .tb b { display: block; font-weight: 400; font-size: 10px; color: var(--ink); }
 .tb span { color: var(--rule); }
 
+/* the portfolio: full-screen spreads, two pages each, swiped or scrolled sideways */
+.folio { position: fixed; inset: 0; z-index: 3; background: rgba(22, 21, 20, 0.55); opacity: 0; transition: opacity .4s; }
+.folio.open { opacity: 1; }
+body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
+.folio-track { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.folio-track::-webkit-scrollbar { display: none; }
+.spread { flex: 0 0 100%; height: 100%; scroll-snap-align: start; display: grid; place-items: center; padding-bottom: 40px; box-sizing: border-box; }
+.pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(1240px, calc(100vw - 48px), calc((100vh - 150px) * 1.414)); aspect-ratio: 1.414; }
+.page { position: relative; background: var(--paper); padding: clamp(20px, 3.5vw, 48px); display: flex; flex-direction: column; gap: 18px; overflow: hidden; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3); }
+.page:first-child { border-right: 1px solid #e2ded5; }
+.page h2 { margin: 0; font: 300 clamp(30px, 3.4vw, 48px)/1 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.page p { margin: 0; font: 300 clamp(15px, 1.3vw, 18px)/1.5 var(--display); max-width: 52ch; }
+.page p.meta { font: 400 11px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--rule); }
+.page.pic { padding: clamp(16px, 2.5vw, 32px); justify-content: center; align-items: center; }
+.page.pic img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.page .list a { font-size: 11px; }
+.pno { position: absolute; bottom: 12px; right: 16px; font: 400 9px/1 var(--mono); color: var(--rule); }
+.folio-nav { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); display: flex; align-items: center; gap: 2px; background: var(--ink); color: var(--paper); font: 400 11px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.folio-nav button { background: none; border: 0; color: inherit; font: inherit; padding: 9px 12px; cursor: pointer; }
+.folio-nav span { padding: 0 6px; }
+@media (max-width: 760px) {
+  .pages { grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); aspect-ratio: auto; width: calc(100vw - 24px); height: calc(100vh - 170px); margin-top: 30px; }
+  .page:first-child { border-right: 0; border-bottom: 1px solid #e2ded5; }
+}
 @media (max-width: 640px) {
   .sheet { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; top: auto; height: 62%; }
   .sheet h2 { font-size: 34px; }
@@ -61,7 +86,7 @@ canvas#scene.hot { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .sheet { transition: none; } .hint .cur { animation: none; } }
 </style>
 
-<canvas id="scene" aria-label="An architect's desk. Click the model, the board, the trace or the pinned page."></canvas>
+<canvas id="scene" aria-label="An architect's desk. Click the portfolio, the trace or the pinned page."></canvas>
 
 <div class="chips">
   <span class="chip">Presley K. Wimpy</span>
@@ -70,6 +95,11 @@ canvas#scene.hot { cursor: pointer; }
 </div>
 <div class="hint" id="hint">Click anything on the desk <span class="cur">_</span></div>
 <button class="back" id="back" hidden>← Desk</button>
+
+<div class="folio" id="folio" hidden>
+  <div class="folio-track" id="folio-track"></div>
+  <div class="folio-nav"><button id="folio-prev" aria-label="Previous spread">←</button><span id="folio-count">1 / 1</span><button id="folio-next" aria-label="Next spread">→</button></div>
+</div>
 
 <aside class="sheet" id="sheet" aria-live="polite">
   <div class="sheet-body" id="sheet-body"></div>
@@ -109,30 +139,13 @@ canvas#scene.hot { cursor: pointer; }
   })
   const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0 }, o))
   const desktopM = mat({ map: woodTex('#c9b493', '#7a6040'), roughness: 0.65 })
-  const basswoodM = mat({ map: woodTex('#e3cfaa', '#a8885a'), roughness: 0.7 })
   const steelM = mat({ color: 0x2b2b2b, roughness: 0.45, metalness: 0.6 })
-  const chainM = mat({ color: 0xd9dde2, roughness: 0.25, metalness: 0.95 })
   const matTex = tex(1024, 640, (x, w, h) => {
     x.fillStyle = '#2f5544'; x.fillRect(0, 0, w, h)
     x.strokeStyle = 'rgba(230,240,230,0.35)'; x.lineWidth = 1
     for (let i = 0; i <= w; i += 32) { x.globalAlpha = i % 160 ? 0.5 : 1; x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke() }
     for (let j = 0; j <= h; j += 32) { x.globalAlpha = j % 160 ? 0.5 : 1; x.beginPath(); x.moveTo(0, j); x.lineTo(w, j); x.stroke() }
     x.globalAlpha = 0.6; x.beginPath(); x.moveTo(0, h); x.lineTo(h, 0); x.stroke()
-  })
-  const boardTex = tex(800, 1000, (x, w, h) => {
-    x.fillStyle = '#f7f5f0'; x.fillRect(0, 0, w, h)
-    x.fillStyle = '#161514'; x.font = '26px monospace'; x.textAlign = 'center'
-    x.fillText('P  R  O  J  E  C  T  -  0  2', w / 2, 110)
-    x.fillRect(90, 140, w - 180, 2)
-    x.strokeStyle = '#161514'; x.lineWidth = 3
-    const box = (a, b, c, d) => x.strokeRect(a, b, c, d)
-    box(110, 200, 330, 230); box(130, 220, 90, 90); box(230, 220, 90, 90); box(330, 220, 90, 90); box(130, 320, 140, 90)
-    box(480, 200, 120, 230); box(110, 470, 330, 80)
-    x.beginPath(); x.moveTo(460, 760); x.lineTo(660, 660); x.lineTo(700, 680); x.lineTo(700, 820); x.lineTo(500, 920); x.lineTo(460, 900); x.closePath(); x.stroke()
-    x.beginPath(); x.moveTo(460, 760); x.lineTo(500, 780); x.lineTo(700, 680); x.moveTo(500, 780); x.lineTo(500, 920); x.stroke()
-    x.fillStyle = '#6e6a63'; x.font = '15px monospace'
-    for (let i = 0; i < 6; i++) x.fillRect(120, 640 + i * 26, 260 - (i % 3) * 30, 6)
-    x.fillRect(90, h - 120, w - 180, 2)
   })
   const traceTex = tex(256, 256, (x, w, h) => { x.fillStyle = '#efe39a'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.25; x.strokeStyle = '#a9963c'; for (let i = 0; i < 40; i++) { x.beginPath(); x.moveTo(0, i * 7); x.lineTo(w, i * 7 + 2); x.stroke() } })
 
@@ -150,34 +163,19 @@ canvas#scene.hot { cursor: pointer; }
   const pickables = []
   const pickable = (obj, id, label) => { obj.userData = { id, label }; obj.traverse((m) => { if (m.isMesh) { m.userData = { id, label }; m.castShadow = true } }); pickables.push(obj); return obj }
 
-  // ── her model: basswood posts and beams, a plywood floor that dips, a paper-clip chain mesh slung between
-  const model = new THREE.Group(); model.position.set(-0.22, Y + 0.004, 0.06); desk.add(model)
-  const stick = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), basswoodM); m.position.set(x, y, z); model.add(m); return m }
-  for (let i = 0; i < 6; i++) stick(0.012, 0.3 + (i % 2) * 0.05, 0.012, -0.2 + i * 0.075, 0.16, -0.16)
-  for (let i = 0; i < 5; i++) stick(0.012, 0.22, 0.012, -0.24, 0.11, -0.12 + i * 0.07)
-  stick(0.45, 0.012, 0.012, 0.0, 0.25, -0.16); stick(0.45, 0.012, 0.012, 0.0, 0.14, -0.16)
-  stick(0.012, 0.012, 0.32, -0.24, 0.2, 0.02)
-  const floorShape = new THREE.Shape(); floorShape.moveTo(0, 0); floorShape.lineTo(0.42, 0); floorShape.bezierCurveTo(0.34, 0.06, 0.26, 0.11, 0.18, 0.08); floorShape.lineTo(0, 0.1); floorShape.closePath()
-  const fl = new THREE.Mesh(new THREE.ExtrudeGeometry(floorShape, { depth: 0.006, bevelEnabled: false }), basswoodM); fl.rotation.y = Math.PI / 2; fl.position.set(0.22, 0.0, 0.18); model.add(fl)
-  const fl2 = fl.clone(); fl2.position.x = 0.12; model.add(fl2)
-  // the chain mesh: links along catenaries between the frame and the floor
-  const linkG = new THREE.TorusGeometry(0.006, 0.0012, 4, 8)
-  const links = new THREE.InstancedMesh(linkG, chainM, 1400); let li = 0; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
-  for (let r = 0; r < 9; r++) for (let k = 0; k < 40 && li < 1400; k++) {
-    const u = k / 39, x = -0.2 + r * 0.05, z = -0.15 + u * 0.33, y = 0.24 - 0.2 * Math.sin(Math.PI * u) * (0.8 + 0.2 * Math.sin(r))
-    e.set(Math.PI / 2, (r + k) % 2 ? 0 : Math.PI / 2, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); links.setMatrixAt(li++, m4)
-  }
-  for (let c = 0; c < 8; c++) for (let r = 0; r < 18 && li < 1400; r++) {
-    const u = r / 17, z = -0.15 + (c / 7) * 0.33, x = -0.2 + u * 0.4, y = 0.24 - 0.2 * Math.sin(Math.PI * ((z + 0.15) / 0.33)) * (0.8 + 0.2 * Math.sin(u * 8)) + 0.01
-    e.set(0, Math.PI / 2, (c + r) % 2 ? 0 : Math.PI / 2); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); links.setMatrixAt(li++, m4)
-  }
-  links.count = li; links.castShadow = true; model.add(links)
-  pickable(model, 'work', 'The model · work')
-
-  // ── the presentation board, leaning against the wall behind the desk
-  const board = new THREE.Group(); board.position.set(0.6, Y, -0.36); board.rotation.set(-0.16, -0.18, 0); desk.add(board)
-  const bm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.01), [mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ map: boardTex, roughness: 0.9 }), mat({ color: 0xf4f2ec })]); bm.position.y = 0.35; board.add(bm)
-  pickable(board, 'project02', 'Board')
+  // ── her portfolio, closed on the cutting mat. Click it: the cover swings open and the pages come up
+  const folioObj = new THREE.Group(); folioObj.position.set(-0.2, Y + 0.004, 0.08); folioObj.rotation.y = 0.07; desk.add(folioObj)
+  const blackM = mat({ color: 0x1a1918, roughness: 0.55 })
+  const FW = 0.48, FD = 0.34
+  const fBase = new THREE.Mesh(new THREE.BoxGeometry(FW, 0.012, FD), blackM); fBase.position.y = 0.006; folioObj.add(fBase)
+  const pageM = mat({ color: 0xf7f5f0, roughness: 0.9 })
+  const fPage = new THREE.Mesh(new THREE.BoxGeometry(FW - 0.02, 0.008, FD - 0.02), [pageM, pageM, pageM, pageM, pageM, pageM]); fPage.position.y = 0.016; folioObj.add(fPage)
+  const hinge = new THREE.Group(); hinge.position.set(-FW / 2, 0.022, 0); folioObj.add(hinge)
+  const fCover = new THREE.Mesh(new THREE.BoxGeometry(FW, 0.006, FD), blackM); fCover.position.x = FW / 2; hinge.add(fCover)
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.05), mat({ map: tex(260, 100, (x, w, h) => { x.fillStyle = '#f7f5f0'; x.fillRect(0, 0, w, h); x.fillStyle = '#161514'; x.font = '18px monospace'; x.textAlign = 'center'; x.fillText('P. K. WIMPY', w / 2, 44); x.fillStyle = '#8e8a82'; x.font = '13px monospace'; x.fillText('PORTFOLIO', w / 2, 72) }), roughness: 0.9 }))
+  label.rotation.x = -Math.PI / 2; label.position.set(FW * 0.72, 0.0035, FD * 0.22); hinge.add(label)
+  let coverTo = 0
+  pickable(folioObj, 'portfolio', 'Portfolio · work')
 
   // ── yellow trace roll and a torn sheet
   const trace = new THREE.Group(); trace.position.set(0.62, Y + 0.035, 0.22); trace.rotation.y = 0.5; desk.add(trace)
@@ -211,8 +209,7 @@ canvas#scene.hot { cursor: pointer; }
   const V = (x, y, z) => new THREE.Vector3(x, y, z)
   const views = {
     home: { pos: V(2.2, 2.1, 3.1), look: V(-0.05, 0.85, -0.05) },
-    work: { pos: V(0.25, 1.32, 0.68), look: V(-0.24, 0.92, 0.0) },
-    project02: { pos: V(0.32, 1.22, 0.55), look: V(0.62, 1.12, -0.38) },
+    portfolio: { pos: V(-0.12, 1.5, 0.62), look: V(-0.22, 0.79, 0.04) },
     about: { pos: V(0.95, 1.18, 0.75), look: V(0.6, 0.8, 0.28) },
     resume: { pos: V(-0.6, 1.38, 0.15), look: V(-0.75, 1.34, -0.55) },
   }
@@ -237,37 +234,61 @@ canvas#scene.hot { cursor: pointer; }
       </div>
       <div class="ph tall">[résumé PDF preview]</div>` },
   }
-  // work and project sheets come from projects.json (built from the projects/ folder)
+  // ── the portfolio: spreads built from projects.json (made from the projects/ folder)
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const spaced = (t) => esc(t.toUpperCase().split('').join(' '))
-  let projects = []
-  fetch('projects.json').then((r) => r.json()).then((d) => { projects = d.projects; if (at === 'work' || at.startsWith('p')) go(at) }).catch(() => {})
-  function sheetFor(id) {
-    if (id === 'work') return { no: 'A-100', html: `<div class="spaced">W O R K</div><h2>On the desk</h2><div class="list">` +
-      projects.map((p, i) => `<a href="#" data-go="p${i}"><span>${esc(p.title)}</span><span>${esc([p.course, p.year].filter(Boolean).join(' · '))}</span></a>`).join('') + `</div>` }
-    if (id === 'project02') id = 'p0'
-    const m = /^p(\d+)$/.exec(id), p = m && projects[+m[1]]
-    if (m) return p ? { no: 'A-1' + String(+m[1] + 1).padStart(2, '0'), html:
-      `<div class="spaced">${spaced('Project-' + String(+m[1] + 1).padStart(2, '0'))}</div><h2>${esc(p.title)}</h2>` +
-      (p.description ? p.description.split(/\n\s*\n/).map((t) => `<p>${esc(t)}</p>`).join('') : '') +
-      p.images.map((src) => `<img src="${encodeURI(src)}" alt="" loading="lazy" style="width:100%;display:block">`).join('') +
-      (p.with ? `<p style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em">With ${esc(p.with)}</p>` : '') } : null
-    return sheets[id]
+  const folio = document.getElementById('folio'), track = document.getElementById('folio-track'), fcount = document.getElementById('folio-count')
+  const num = (i) => String(i + 1).padStart(2, '0')
+  const img = (src) => `<img src="${encodeURI(src)}" alt="" loading="lazy">`
+  function buildFolio(projects) {
+    let n = 0; const page = (cls, html) => `<div class="page ${cls}">${html}<span class="pno">${++n}</span></div>`
+    const spreads = [[page('text', `<div class="spaced">P O R T F O L I O</div><h2>Presley K. Wimpy</h2><p class="meta">Architecture &amp; Design</p>`),
+      page('text', `<div class="list">` + projects.map((p, i) => `<a href="#" data-spread="p${i}"><span>${num(i)} · ${esc(p.title)}</span><span>${esc([p.course, p.year].filter(Boolean).join(' · '))}</span></a>`).join('') + `</div>`)]]
+    const ids = ['index']
+    projects.forEach((p, i) => {
+      const imgs = p.images.slice()
+      spreads.push([page('text', `<div class="spaced">${spaced('Project-' + num(i))}</div><h2>${esc(p.title)}</h2>` +
+        `<p class="meta">${esc([p.course, p.year].filter(Boolean).join(' · '))}</p>` +
+        (p.description ? p.description.split(/\n\s*\n/).map((t) => `<p>${esc(t)}</p>`).join('') : '') +
+        (p.with ? `<p class="meta">With ${esc(p.with)}</p>` : '')), page('pic', imgs.length ? img(imgs.shift()) : '')]); ids.push('p' + i)
+      while (imgs.length) { spreads.push([page('pic', img(imgs.shift())), page('pic', imgs.length ? img(imgs.shift()) : '')]); ids.push('') }
+    })
+    track.innerHTML = spreads.map((sp, i) => `<section class="spread" data-id="${ids[i]}"><div class="pages">${sp.join('')}</div></section>`).join('')
+    countSpread()
   }
+  const spreadsEl = () => [...track.children]
+  const cur = () => Math.round(track.scrollLeft / track.clientWidth)
+  const toSpread = (i) => track.scrollTo({ left: i * track.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+  function countSpread() { fcount.textContent = `${cur() + 1} / ${spreadsEl().length}` }
+  track.addEventListener('scroll', countSpread, { passive: true })
+  track.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY } }, { passive: false })
+  track.addEventListener('click', (e) => { const a = e.target.closest('a[data-spread]'); if (!a) return; e.preventDefault(); toSpread(spreadsEl().findIndex((s) => s.dataset.id === a.dataset.spread)) })
+  document.getElementById('folio-prev').addEventListener('click', () => toSpread(cur() - 1))
+  document.getElementById('folio-next').addEventListener('click', () => toSpread(cur() + 1))
+  fetch('projects.json').then((r) => r.json()).then((d) => buildFolio(d.projects)).catch(() => buildFolio([]))
+  let folioTimer = 0
+
   const sheet = document.getElementById('sheet'), body = document.getElementById('sheet-body'), back = document.getElementById('back'), hint = document.getElementById('hint'), sheetno = document.getElementById('sheetno')
   let at = 'home'
   function go(id) {
     if (id === 'lamp') { lampOn = !lampOn; return }
     at = id
-    const v = views[id] || views.project02; cam.toPos.copy(v.pos); cam.toLook.copy(v.look)
-    const s = sheetFor(id)
+    const v = views[id]; cam.toPos.copy(v.pos); cam.toLook.copy(v.look)
+    clearTimeout(folioTimer); coverTo = id === 'portfolio' ? Math.PI : 0
+    if (id === 'portfolio') folioTimer = setTimeout(() => { folio.hidden = false; requestAnimationFrame(() => folio.classList.add('open')); track.scrollLeft = 0; countSpread() }, reduce ? 0 : 900)
+    else { folio.classList.remove('open'); folio.hidden = true }
+    const s = sheets[id]
     if (s) { body.innerHTML = s.html; sheetno.textContent = s.no; body.scrollTop = 0; sheet.classList.add('open') } else sheet.classList.remove('open')
     back.hidden = id === 'home'
     hint.style.opacity = id === 'home' ? 1 : 0
   }
   body.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); if (a.dataset.go) go(a.dataset.go) })
   back.addEventListener('click', () => go('home'))
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && at !== 'home') go('home') })
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && at !== 'home') go('home')
+    if (at === 'portfolio' && e.key === 'ArrowRight') toSpread(cur() + 1)
+    if (at === 'portfolio' && e.key === 'ArrowLeft') toSpread(cur() - 1)
+  })
 
   // ── pointing and clicking
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), par = new THREE.Vector2()
@@ -303,6 +324,7 @@ canvas#scene.hot { cursor: pointer; }
     // a little parallax from the pointer at the overview
     tmp.copy(cam.pos); if (at === 'home' && !reduce) { tmp.x += par.x * 0.18; tmp.y -= par.y * 0.1 }
     camera.position.copy(tmp); camera.lookAt(cam.look)
+    hinge.rotation.z += (coverTo - hinge.rotation.z) * (reduce ? 1 : Math.min(1, dt * 4))
     lampK += ((lampOn ? 1 : 0) - lampK) * Math.min(1, dt * 8)
     spot.intensity = 2.2 * lampK; bulb.material.color.setScalar(0.35 + 0.65 * lampK)
     renderer.toneMappingExposure = 0.8 + 0.25 * lampK
