@@ -240,8 +240,8 @@ function contact(b, k) { const s = b.getSize(new THREE.Vector3()), c = b.getCent
 function stick(m, x, y, z, rz) { m.position.set(x, y, z); m.rotation.z = rz; desk.add(m) }
 // a folded card standing on the desk, handwritten, the way models are labelled at a crit
 // washi tape: translucent, patterned, torn ends, a printed label
-const WASHI = { sage: ['#9fb08f', '#86987a'], clay: ['#d6a092', '#c08779'], butter: ['#dcc27e', '#c7ab63'] }
-function washiTex(text, kind, W = 1024, H = 200) {
+const WASHI = { sage: ['#6f8e5e', '#55724a'], clay: ['#c4735d', '#a35a46'], butter: ['#d9ac3c', '#b88c26'] }
+function washiTex(text, kind, W = 1024, H = 160) {
   const [base, ink] = WASHI[kind]
   const r = (a, b) => a + Math.random() * (b - a)
   return tex(W, H, (x, w, h) => {
@@ -251,20 +251,20 @@ function washiTex(text, kind, W = 1024, H = 200) {
     x.beginPath(); x.moveTo(left[0][0], 2); for (let k = 0; k <= w; k += 16) x.lineTo(k, 2 + r(-0.6, 0.6))
     for (const [a, b] of right) x.lineTo(a, b); for (let k = w; k >= 0; k -= 16) x.lineTo(k, h - 2 + r(-0.6, 0.6)); for (const [a, b] of left.reverse()) x.lineTo(a, b); x.closePath()
     x.save(); x.clip()
-    x.globalAlpha = 0.82; x.fillStyle = base; x.fillRect(0, 0, w, h)
+    x.globalAlpha = 0.86; x.fillStyle = base; x.fillRect(0, 0, w, h)
     // paper fibres
-    for (let k = 0; k < 2600; k++) { x.globalAlpha = r(0.04, 0.12); x.strokeStyle = Math.random() < 0.5 ? '#ffffff' : ink; x.lineWidth = r(0.4, 1.1); const a = r(0, w), b = r(0, h), t = r(-0.4, 0.4), L = r(4, 22); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + L / 2, b + r(-2, 2), a + Math.cos(t) * L, b + Math.sin(t) * L); x.stroke() }
+    for (let k = 0; k < 2600; k++) { x.globalAlpha = r(0.03, 0.08); x.strokeStyle = Math.random() < 0.2 ? '#ffffff' : ink; x.lineWidth = r(0.4, 1.1); const a = r(0, w), b = r(0, h), t = r(-0.4, 0.4), L = r(4, 22); x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo(a + L / 2, b + r(-2, 2), a + Math.cos(t) * L, b + Math.sin(t) * L); x.stroke() }
     // printed pattern: a fine dot grid
     x.globalAlpha = 0.28; x.fillStyle = ink; for (let a = 10; a < w; a += 22) for (let b = 12; b < h; b += 22) { x.beginPath(); x.arc(a + ((b / 22) % 2) * 11, b, 2.1, 0, Math.PI * 2); x.fill() }
     // soft creases where it was pressed down
     for (let k = 0; k < 3; k++) { const a = r(80, w - 80); const g = x.createLinearGradient(a - 14, 0, a + 14, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.22)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.globalAlpha = 1; x.fillStyle = g; x.save(); x.translate(a, h / 2); x.rotate(r(-0.5, 0.5)); x.fillRect(-14, -h, 28, h * 2); x.restore() }
     // the label, printed into the tape
-    x.globalAlpha = 0.9; x.globalCompositeOperation = 'multiply'; x.fillStyle = '#2b2622'; x.font = '400 112px "Instrument Serif", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'
+    x.globalAlpha = 1; x.fillStyle = '#211d1a'; x.font = '400 104px "Instrument Serif", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'
     x.fillText(text, w / 2, h / 2 + 6); x.restore()
   })
 }
-function washi(text, kind, len, wid = len / 5) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, len * 200 / 1024), new THREE.MeshStandardMaterial({ map: washiTex(text, kind), transparent: true, roughness: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+function washi(text, kind, len) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(len, len * 160 / 1024), new THREE.MeshStandardMaterial({ map: washiTex(text, kind), transparent: true, roughness: 0.8, envMapIntensity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
   m.renderOrder = 3; m.receiveShadow = true; return m
 }
 
@@ -287,14 +287,11 @@ function place(name, x, z, ry, opts = {}) {
 }
 place('binder_notebook', -0.12, 0.12, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'binder_notebook', id: 'portfolio', label: 'Portfolio' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3())
-  const L = 0.26, W = 0.052, g = new THREE.Group(); g.position.set(c.x + 0.02, b.max.y + 0.0008, b.max.z - 0.006); g.rotation.y = 0.12; desk.add(g)
-  const topT = washi('portfolio', 'sage', L, W); topT.rotation.x = -Math.PI / 2; topT.position.z = -W / 2 - 0.004; g.add(topT)
-  const lip = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.012), new THREE.MeshStandardMaterial({ color: 0x9fb08f, transparent: true, opacity: 0.8, roughness: 0.8 })); lip.position.set(0, -0.006, 0.0005); g.add(lip)
-  pickable(g, 'portfolio', 'Portfolio')
+  { const t = washi('portfolio', 'sage', 0.19); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
 })
 place('vintage_video_camera', 0.48, -0.1, -2.4, { id: 'about', label: 'About' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3())
-  const t = washi('about me', 'clay', 0.11, 0.024); t.rotation.set(-Math.PI / 2, 0, -0.5); t.position.set(c.x, b.max.y + 0.001, c.z + 0.005); desk.add(t); pickable(t, 'about', 'About')
+  const t = washi('about me', 'clay', 0.17); t.rotation.set(-Math.PI / 2, 0, 0.18); t.position.set(c.x - 0.01, Y + 0.0006, b.max.z + 0.035); desk.add(t); pickable(t, 'about', 'About')
 })
 
 // ── the résumé: one sheet on the desk, a little askew
@@ -355,7 +352,7 @@ const views = {
   resume: { pos: V(0.45, 1.25, 0.42), look: V(0.4, 0.76, 0.18) },
 }
 const cam = { pos: views.home.pos.clone(), look: views.home.look.clone(), toPos: views.home.pos.clone(), toLook: views.home.look.clone() }
-{ const t = washi('résumé', 'butter', 0.16, 0.032); t.rotation.x = -Math.PI / 2; t.rotation.z = -0.22 + 0.06; t.position.set(0.37, Y + 0.0015, 0.07); desk.add(t); pickable(t, 'resume', 'Résumé') }
+{ res.updateMatrixWorld(true); const e = res.localToWorld(new THREE.Vector3(0.02, 0.279 / 2 - 0.004, 0)); const t = washi('résumé', 'butter', 0.16); t.rotation.set(-Math.PI / 2, 0, -0.22 + 0.1); t.position.set(e.x, Y + 0.0014, e.z); desk.add(t); pickable(t, 'resume', 'Résumé') }
 // ── the sheets each object opens (placeholders until her portfolio arrives)
 const sheets = {
   about: { no: 'A-500', html: `
