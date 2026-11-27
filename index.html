@@ -1,0 +1,317 @@
+<title>Presley's Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;1,6..72,300&family=Martian+Mono:wght@300;400&display=swap">
+<style>
+/* layout: one desk in a soft void (Henry's stage); click an object and the camera goes to it; the sheet it opens is drawn like a presentation board */
+:root {
+  --void: #d8d6d1;      /* the room: a warm studio grey */
+  --ink: #161514;
+  --paper: #f7f5f0;     /* foam board */
+  --trace: #efe39a;     /* yellow trace */
+  --pin: #c8322a;       /* a red map pin */
+  --rule: #8e8a82;
+  --display: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body { background: var(--void); color: var(--ink); overflow: hidden; font-family: var(--mono); }
+canvas#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: default; }
+canvas#scene.hot { cursor: pointer; }
+
+/* Henry's chips, top left: who, what, the time */
+.chips { position: fixed; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 20px); left: max(20px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.chip { background: var(--ink); color: var(--paper); font: 400 11px/1 var(--mono); letter-spacing: 0.04em; padding: 7px 10px; }
+.chip.time { font-variant-numeric: tabular-nums; }
+
+/* what you're pointing at, bottom centre */
+.hint { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); background: var(--ink); color: var(--paper); font: 400 11px/1 var(--mono); letter-spacing: 0.04em; padding: 8px 12px; white-space: nowrap; pointer-events: none; transition: opacity .25s; }
+.hint .cur { animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.back { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 20px); right: max(20px, env(safe-area-inset-right, 0px)); background: var(--paper); color: var(--ink); border: 1px solid var(--ink); font: 400 11px/1 var(--mono); letter-spacing: 0.04em; padding: 9px 12px; cursor: pointer; }
+.back:focus-visible, .chip:focus-visible, .sheet a:focus-visible { outline: 2px solid var(--pin); outline-offset: 2px; }
+
+/* the sheet: what an object opens. Drawn like a pinned presentation board: a title block, spaced caps, drawings */
+.sheet { position: fixed; z-index: 2; right: max(24px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); width: min(520px, calc(100vw - 48px)); background: var(--paper); box-shadow: 0 30px 60px rgba(30, 26, 20, 0.22); display: flex; flex-direction: column; overflow: hidden; transform: translateX(calc(100% + 40px)); transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
+.sheet.open { transform: none; }
+.sheet-body { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 28px 8px; display: flex; flex-direction: column; gap: 22px; }
+.spaced { font: 400 12px/1 var(--mono); letter-spacing: 0.55em; text-align: center; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
+.sheet h2 { margin: 0; font: 300 46px/1 var(--display); letter-spacing: -0.015em; text-wrap: balance; }
+.sheet p { margin: 0; font: 300 18px/1.5 var(--display); max-width: 60ch; }
+.ph { aspect-ratio: 4 / 3; max-width: 100%; border: 1px solid var(--rule); display: grid; place-items: center; font: 300 10px/1.4 var(--mono); color: var(--rule); text-align: center; padding: 12px; background: linear-gradient(transparent 49.6%, var(--rule) 49.6% 50.4%, transparent 50.4%) , linear-gradient(90deg, transparent 49.8%, var(--rule) 49.8% 50.2%, transparent 50.2%); background-size: 100% 100%; background-color: var(--paper); }
+.ph.tall { aspect-ratio: 3 / 4; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.list { display: flex; flex-direction: column; }
+.list a { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ink); color: var(--ink); text-decoration: none; font: 400 11px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.list a:hover { color: var(--pin); }
+.list a span:last-child { color: var(--rule); }
+/* the title block, as on a drawing set */
+.tb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); font: 400 9px/1.5 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.tb div { padding: 10px 12px; border-right: 1px solid var(--ink); }
+.tb div:last-child { border-right: 0; }
+.tb b { display: block; font-weight: 400; font-size: 10px; color: var(--ink); }
+.tb span { color: var(--rule); }
+
+@media (max-width: 640px) {
+  .sheet { left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: auto; top: auto; height: 62%; }
+  .sheet h2 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } .hint .cur { animation: none; } }
+</style>
+
+<canvas id="scene" aria-label="An architect's desk. Click the model, the board, the trace or the pinned page."></canvas>
+
+<div class="chips">
+  <span class="chip">Presley K. Wimpy</span>
+  <span class="chip">Architecture &amp; Design</span>
+  <span class="chip time" id="clock">--:--:--</span>
+</div>
+<div class="hint" id="hint">Click anything on the desk <span class="cur">_</span></div>
+<button class="back" id="back" hidden>← Desk</button>
+
+<aside class="sheet" id="sheet" aria-live="polite">
+  <div class="sheet-body" id="sheet-body"></div>
+  <div class="tb"><div><span>Drawn by</span><b>P. Wimpy</b></div><div><span>School</span><b>[School]</b></div><div><span>Sheet</span><b id="sheetno">A-000</b></div></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const canvas = document.getElementById('scene')
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
+  renderer.outputEncoding = THREE.sRGBEncoding
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.05
+
+  const VOID = new THREE.Color('#d8d6d1')
+  const scene = new THREE.Scene()
+  scene.background = VOID
+  scene.fog = new THREE.Fog(VOID, 6, 14)
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50)
+
+  // light: a soft room, plus the lamp on the desk (it casts the shadows)
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b2a6, 0.75))
+  const key = new THREE.DirectionalLight(0xffffff, 0.45)
+  key.position.set(-3, 6, 4)
+  scene.add(key)
+
+  // textures, drawn rather than loaded
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t }
+  const woodTex = (base, dark) => tex(512, 512, (x, w, h) => {
+    x.fillStyle = base; x.fillRect(0, 0, w, h)
+    for (let i = 0; i < 180; i++) { x.strokeStyle = dark; x.globalAlpha = 0.04 + Math.random() * 0.08; x.lineWidth = 1 + Math.random() * 3; const y = Math.random() * h; x.beginPath(); x.moveTo(0, y); for (let k = 0; k <= w; k += 32) x.lineTo(k, y + Math.sin(k * 0.01 + i) * 6); x.stroke() }
+  })
+  const mat = (o) => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.8, metalness: 0 }, o))
+  const desktopM = mat({ map: woodTex('#c9b493', '#7a6040'), roughness: 0.65 })
+  const basswoodM = mat({ map: woodTex('#e3cfaa', '#a8885a'), roughness: 0.7 })
+  const steelM = mat({ color: 0x2b2b2b, roughness: 0.45, metalness: 0.6 })
+  const chainM = mat({ color: 0xd9dde2, roughness: 0.25, metalness: 0.95 })
+  const matTex = tex(1024, 640, (x, w, h) => {
+    x.fillStyle = '#2f5544'; x.fillRect(0, 0, w, h)
+    x.strokeStyle = 'rgba(230,240,230,0.35)'; x.lineWidth = 1
+    for (let i = 0; i <= w; i += 32) { x.globalAlpha = i % 160 ? 0.5 : 1; x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke() }
+    for (let j = 0; j <= h; j += 32) { x.globalAlpha = j % 160 ? 0.5 : 1; x.beginPath(); x.moveTo(0, j); x.lineTo(w, j); x.stroke() }
+    x.globalAlpha = 0.6; x.beginPath(); x.moveTo(0, h); x.lineTo(h, 0); x.stroke()
+  })
+  const boardTex = tex(800, 1000, (x, w, h) => {
+    x.fillStyle = '#f7f5f0'; x.fillRect(0, 0, w, h)
+    x.fillStyle = '#161514'; x.font = '26px monospace'; x.textAlign = 'center'
+    x.fillText('P  R  O  J  E  C  T  -  0  2', w / 2, 110)
+    x.fillRect(90, 140, w - 180, 2)
+    x.strokeStyle = '#161514'; x.lineWidth = 3
+    const box = (a, b, c, d) => x.strokeRect(a, b, c, d)
+    box(110, 200, 330, 230); box(130, 220, 90, 90); box(230, 220, 90, 90); box(330, 220, 90, 90); box(130, 320, 140, 90)
+    box(480, 200, 120, 230); box(110, 470, 330, 80)
+    x.beginPath(); x.moveTo(460, 760); x.lineTo(660, 660); x.lineTo(700, 680); x.lineTo(700, 820); x.lineTo(500, 920); x.lineTo(460, 900); x.closePath(); x.stroke()
+    x.beginPath(); x.moveTo(460, 760); x.lineTo(500, 780); x.lineTo(700, 680); x.moveTo(500, 780); x.lineTo(500, 920); x.stroke()
+    x.fillStyle = '#6e6a63'; x.font = '15px monospace'
+    for (let i = 0; i < 6; i++) x.fillRect(120, 640 + i * 26, 260 - (i % 3) * 30, 6)
+    x.fillRect(90, h - 120, w - 180, 2)
+  })
+  const traceTex = tex(256, 256, (x, w, h) => { x.fillStyle = '#efe39a'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.25; x.strokeStyle = '#a9963c'; for (let i = 0; i < 40; i++) { x.beginPath(); x.moveTo(0, i * 7); x.lineTo(w, i * 7 + 2); x.stroke() } })
+
+  // ── the desk
+  const desk = new THREE.Group(); scene.add(desk)
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1.05), desktopM); top.position.y = 0.76; top.castShadow = top.receiveShadow = true; desk.add(top)
+  for (const [x, z] of [[-1.02, -0.45], [1.02, -0.45], [-1.02, 0.45], [1.02, 0.45]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.74, 0.04), steelM); l.position.set(x, 0.37, z); l.castShadow = true; desk.add(l) }
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.03, 0.03), steelM); rail.position.set(0, 0.12, -0.45); desk.add(rail)
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.18 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor)
+  const Y = 0.785 // desktop surface
+
+  // cutting mat
+  const cm = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.004, 0.64), mat({ map: matTex, roughness: 0.9 })); cm.position.set(-0.2, Y + 0.002, 0.08); cm.receiveShadow = true; desk.add(cm)
+
+  const pickables = []
+  const pickable = (obj, id, label) => { obj.userData = { id, label }; obj.traverse((m) => { if (m.isMesh) { m.userData = { id, label }; m.castShadow = true } }); pickables.push(obj); return obj }
+
+  // ── her model: basswood posts and beams, a plywood floor that dips, a paper-clip chain mesh slung between
+  const model = new THREE.Group(); model.position.set(-0.22, Y + 0.004, 0.06); desk.add(model)
+  const stick = (w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), basswoodM); m.position.set(x, y, z); model.add(m); return m }
+  for (let i = 0; i < 6; i++) stick(0.012, 0.3 + (i % 2) * 0.05, 0.012, -0.2 + i * 0.075, 0.16, -0.16)
+  for (let i = 0; i < 5; i++) stick(0.012, 0.22, 0.012, -0.24, 0.11, -0.12 + i * 0.07)
+  stick(0.45, 0.012, 0.012, 0.0, 0.25, -0.16); stick(0.45, 0.012, 0.012, 0.0, 0.14, -0.16)
+  stick(0.012, 0.012, 0.32, -0.24, 0.2, 0.02)
+  const floorShape = new THREE.Shape(); floorShape.moveTo(0, 0); floorShape.lineTo(0.42, 0); floorShape.bezierCurveTo(0.34, 0.06, 0.26, 0.11, 0.18, 0.08); floorShape.lineTo(0, 0.1); floorShape.closePath()
+  const fl = new THREE.Mesh(new THREE.ExtrudeGeometry(floorShape, { depth: 0.006, bevelEnabled: false }), basswoodM); fl.rotation.y = Math.PI / 2; fl.position.set(0.22, 0.0, 0.18); model.add(fl)
+  const fl2 = fl.clone(); fl2.position.x = 0.12; model.add(fl2)
+  // the chain mesh: links along catenaries between the frame and the floor
+  const linkG = new THREE.TorusGeometry(0.006, 0.0012, 4, 8)
+  const links = new THREE.InstancedMesh(linkG, chainM, 1400); let li = 0; const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
+  for (let r = 0; r < 9; r++) for (let k = 0; k < 40 && li < 1400; k++) {
+    const u = k / 39, x = -0.2 + r * 0.05, z = -0.15 + u * 0.33, y = 0.24 - 0.2 * Math.sin(Math.PI * u) * (0.8 + 0.2 * Math.sin(r))
+    e.set(Math.PI / 2, (r + k) % 2 ? 0 : Math.PI / 2, 0); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); links.setMatrixAt(li++, m4)
+  }
+  for (let c = 0; c < 8; c++) for (let r = 0; r < 18 && li < 1400; r++) {
+    const u = r / 17, z = -0.15 + (c / 7) * 0.33, x = -0.2 + u * 0.4, y = 0.24 - 0.2 * Math.sin(Math.PI * ((z + 0.15) / 0.33)) * (0.8 + 0.2 * Math.sin(u * 8)) + 0.01
+    e.set(0, Math.PI / 2, (c + r) % 2 ? 0 : Math.PI / 2); q.setFromEuler(e); m4.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(1, 1, 1)); links.setMatrixAt(li++, m4)
+  }
+  links.count = li; links.castShadow = true; model.add(links)
+  pickable(model, 'work', 'The model · work')
+
+  // ── the presentation board, leaning against the wall behind the desk
+  const board = new THREE.Group(); board.position.set(0.6, Y, -0.36); board.rotation.set(-0.16, -0.18, 0); desk.add(board)
+  const bm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.7, 0.01), [mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ color: 0xf4f2ec }), mat({ map: boardTex, roughness: 0.9 }), mat({ color: 0xf4f2ec })]); bm.position.y = 0.35; board.add(bm)
+  pickable(board, 'project02', 'Board · Project 02')
+
+  // ── yellow trace roll and a torn sheet
+  const trace = new THREE.Group(); trace.position.set(0.62, Y + 0.035, 0.22); trace.rotation.y = 0.5; desk.add(trace)
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.46, 32), mat({ map: traceTex, roughness: 0.7 })); roll.rotation.z = Math.PI / 2; trace.add(roll)
+  const sheetT = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.3), mat({ color: 0xefe39a, transparent: true, opacity: 0.85, side: THREE.DoubleSide })); sheetT.rotation.x = -Math.PI / 2; sheetT.position.set(0.0, -0.032, 0.17); trace.add(sheetT)
+  pickable(trace, 'about', 'Trace · about')
+
+  // ── triangular scale and a knife on the mat (set dressing, not clickable)
+  const scl = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.3, 3), mat({ color: 0xf2f0ea, roughness: 0.4 })); scl.rotation.set(0, 0.9, Math.PI / 2); scl.position.set(0.12, Y + 0.012, 0.3); scl.castShadow = true; desk.add(scl)
+  const knife = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.15, 12), mat({ color: 0x9aa0a6, metalness: 0.8, roughness: 0.3 })); knife.rotation.set(0, -0.4, Math.PI / 2); knife.position.set(-0.5, Y + 0.006, 0.32); knife.castShadow = true; desk.add(knife)
+
+  // ── a page pinned up behind: the résumé
+  const res = new THREE.Group(); res.position.set(-0.75, 1.35, -0.55); desk.add(res)
+  const rp = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.29), mat({ map: tex(220, 290, (x, w, h) => { x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, w, h); x.fillStyle = '#161514'; x.fillRect(20, 24, 120, 8); x.fillStyle = '#8e8a82'; for (let i = 0; i < 16; i++) x.fillRect(20, 52 + i * 13, 180 - (i % 4) * 24, 3) }), roughness: 0.9 })); res.add(rp)
+  const pinH = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 12), mat({ color: 0xc8322a, roughness: 0.3 })); pinH.position.set(0, 0.125, 0.01); res.add(pinH)
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(40, 10), mat({ color: 0xdcdad5, roughness: 1 })); wall.position.set(0, 5, -0.6); wall.receiveShadow = true; scene.add(wall)
+  pickable(res, 'resume', 'Pinned page · résumé')
+
+  // ── the architect's lamp: base, two arms, a cone. Click it to switch the light
+  const lamp = new THREE.Group(); lamp.position.set(-0.85, Y, -0.2); desk.add(lamp)
+  const lb = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.02, 32), steelM); lb.position.y = 0.01; lamp.add(lb)
+  const arm = (len, x, y, rz) => { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, len, 8), steelM); a.position.set(x, y, 0); a.rotation.z = rz; lamp.add(a) }
+  arm(0.42, 0.06, 0.21, -0.32); arm(0.38, 0.27, 0.48, -1.2)
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.1, 32, 1, true), mat({ color: 0x1d1d1d, roughness: 0.4, metalness: 0.4, side: THREE.DoubleSide })); head.position.set(0.44, 0.52, 0); head.rotation.z = 0.5; lamp.add(head)
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfff1d0 })); bulb.position.set(0.455, 0.49, 0); lamp.add(bulb)
+  const spot = new THREE.SpotLight(0xffe9c4, 2.2, 4, 0.75, 0.6, 1.5); spot.position.set(-0.4, Y + 0.5, -0.2); spot.target.position.set(0.0, Y, 0.05); spot.castShadow = true; spot.shadow.mapSize.set(2048, 2048); spot.shadow.bias = -0.0004; spot.shadow.radius = 4
+  scene.add(spot, spot.target)
+  pickable(lamp, 'lamp', 'Lamp · switch the light')
+
+  // ── views: where the camera goes for each object
+  const V = (x, y, z) => new THREE.Vector3(x, y, z)
+  const views = {
+    home: { pos: V(2.2, 2.1, 3.1), look: V(-0.05, 0.85, -0.05) },
+    work: { pos: V(0.25, 1.32, 0.68), look: V(-0.24, 0.92, 0.0) },
+    project02: { pos: V(0.32, 1.22, 0.55), look: V(0.62, 1.12, -0.38) },
+    about: { pos: V(0.95, 1.18, 0.75), look: V(0.6, 0.8, 0.28) },
+    resume: { pos: V(-0.6, 1.38, 0.15), look: V(-0.75, 1.34, -0.55) },
+  }
+  const cam = { pos: views.home.pos.clone(), look: views.home.look.clone(), toPos: views.home.pos.clone(), toLook: views.home.look.clone() }
+
+  // ── the sheets each object opens (placeholders until her portfolio arrives)
+  const sheets = {
+    work: { no: 'A-100', html: `
+      <div class="spaced">W O R K</div>
+      <h2>On the desk</h2>
+      <div class="list">
+        <a href="#" data-go="project02"><span>Project 02 · cabinet</span><span>with L. Pooler, S. Henderson</span></a>
+        <a href="#"><span>A05: Skin · ARCH 231</span><span>with E. Paquit · Oct 2026</span></a>
+        <a href="#"><span>The Foundry</span><span>[course · year]</span></a>
+        <a href="#"><span>Chain-mesh model</span><span>basswood, paper clips</span></a>
+        <a href="#"><span>Mechanism diagram</span><span>[course · year]</span></a>
+      </div>
+      <div class="ph">[photo · the chain-mesh model, from above]</div>` },
+    project02: { no: 'A-101', html: `
+      <div class="spaced">P R O J E C T - 0 2</div>
+      <h2>A cabinet in eight moving parts, after Alvar Aalto</h2>
+      <p>Plywood and plexiglass, with specific cuts and steaming that make a seamless, tight-fit build.</p>
+      <div class="pair"><div class="ph">[elevations · plan]</div><div class="ph">[exploded axon]</div></div>
+      <div class="ph">[photo · the built cabinet]</div>
+      <p style="font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em">Presley Wimpy, Libby Pooler &amp; Sydney Henderson</p>` },
+    about: { no: 'A-500', html: `
+      <div class="spaced">A B O U T</div>
+      <h2>[Presley, in her own words]</h2>
+      <p>[A few lines from her: what she studies, what she makes outside studio, what she's looking for.]</p>
+      <div class="ph tall">[photo · her, behind a camera]</div>` },
+    resume: { no: 'A-900', html: `
+      <div class="spaced">R É S U M É</div>
+      <h2>[Available for: role, season]</h2>
+      <div class="list">
+        <a href="#"><span>Education</span><span>[school · degree · year]</span></a>
+        <a href="#"><span>Software</span><span>[Rhino · Revit · Adobe]</span></a>
+        <a href="#"><span>Fabrication</span><span>[laser · CNC · wood shop]</span></a>
+        <a href="#"><span>Instagram</span><span>@archi.with.pres</span></a>
+        <a href="#"><span>Email</span><span>[email]</span></a>
+      </div>
+      <div class="ph tall">[résumé PDF preview]</div>` },
+  }
+  const sheet = document.getElementById('sheet'), body = document.getElementById('sheet-body'), back = document.getElementById('back'), hint = document.getElementById('hint'), sheetno = document.getElementById('sheetno')
+  let at = 'home'
+  function go(id) {
+    if (id === 'lamp') { lampOn = !lampOn; return }
+    at = id
+    const v = views[id]; cam.toPos.copy(v.pos); cam.toLook.copy(v.look)
+    const s = sheets[id]
+    if (s) { body.innerHTML = s.html; sheetno.textContent = s.no; body.scrollTop = 0; sheet.classList.add('open') } else sheet.classList.remove('open')
+    back.hidden = id === 'home'
+    hint.style.opacity = id === 'home' ? 1 : 0
+  }
+  body.addEventListener('click', (e) => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); if (a.dataset.go) go(a.dataset.go) })
+  back.addEventListener('click', () => go('home'))
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && at !== 'home') go('home') })
+
+  // ── pointing and clicking
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), par = new THREE.Vector2()
+  let hovered = null, lampOn = true
+  const pick = (cx, cy) => {
+    const r = canvas.getBoundingClientRect(); ptr.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1)
+    ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(pickables, true)[0]
+    return h ? h.object.userData : null
+  }
+  canvas.addEventListener('pointermove', (e) => {
+    par.set((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1)
+    const u = pick(e.clientX, e.clientY)
+    hovered = u && u.id ? u : null
+    canvas.classList.toggle('hot', !!hovered)
+    if (at === 'home') { hint.innerHTML = hovered ? hovered.label : 'Click anything on the desk <span class="cur">_</span>'; hint.style.opacity = 1 }
+  })
+  canvas.addEventListener('click', (e) => { const u = pick(e.clientX, e.clientY); if (u && u.id) go(u.id); else if (at !== 'home') go('home') })
+
+  // clock chip
+  const clock = document.getElementById('clock')
+  const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) }
+  tick(); setInterval(tick, 1000)
+
+  function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 46 : 32; camera.updateProjectionMatrix() }
+  addEventListener('resize', size); size()
+
+  const tmp = new THREE.Vector3(), clk = new THREE.Clock()
+  let lampK = 1
+  function frame() {
+    const dt = Math.min(0.05, clk.getDelta())
+    const k = reduce ? 1 : 1 - Math.pow(0.025, dt)
+    cam.pos.lerp(cam.toPos, k); cam.look.lerp(cam.toLook, k)
+    // a little parallax from the pointer at the overview
+    tmp.copy(cam.pos); if (at === 'home' && !reduce) { tmp.x += par.x * 0.18; tmp.y -= par.y * 0.1 }
+    camera.position.copy(tmp); camera.lookAt(cam.look)
+    lampK += ((lampOn ? 1 : 0) - lampK) * Math.min(1, dt * 8)
+    spot.intensity = 2.2 * lampK; bulb.material.color.setScalar(0.35 + 0.65 * lampK)
+    renderer.toneMappingExposure = 0.8 + 0.25 * lampK
+    // what you point at lifts a touch
+    for (const p of pickables) { const t = hovered && p.userData.id === hovered.id && at === 'home' ? 1 : 0; p.userData.lift = (p.userData.lift || 0) + (t - (p.userData.lift || 0)) * Math.min(1, dt * 10); p.position.y += 0 }
+    renderer.render(scene, camera)
+    requestAnimationFrame(frame)
+  }
+  frame()
+})()
+</script>
