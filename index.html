@@ -338,6 +338,24 @@ const paper = tex(850, 1100, (x, w, h) => {
 const res = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), new THREE.MeshStandardMaterial({ map: paper, roughness: 0.95, color: 0xd9d4ca })); res.rotation.x = -Math.PI / 2; res.rotation.z = -0.22; res.position.set(0.4, Y + 0.0008, 0.2); res.receiveShadow = true; desk.add(res)
 pickable(res, 'resume', 'Résumé')
 
+// ── a drafting pencil on the mat: hexagonal lacquered cedar, sharpened, a grade stamp, a dipped end
+{
+  const L = 0.168, r = 0.0037, cone = 0.022, g = new THREE.Group()
+  const hex = new THREE.Shape(); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + Math.PI / 6; k ? hex.lineTo(Math.cos(a) * r, Math.sin(a) * r) : hex.moveTo(Math.cos(a) * r, Math.sin(a) * r) } hex.closePath()
+  const bodyG = new THREE.ExtrudeGeometry(hex, { depth: L - cone - 0.006, bevelEnabled: true, bevelThickness: 0.0004, bevelSize: 0.00035, bevelSegments: 3 }); bodyG.rotateY(Math.PI / 2)
+  const stamp = tex(512, 64, (x, w, h) => { x.fillStyle = '#1f4a86'; x.fillRect(0, 0, w, h); x.fillStyle = '#d9dde3'; x.font = '600 34px "Inter Tight", sans-serif'; x.textBaseline = 'middle'; x.fillText('2H', w * 0.62, h / 2); x.fillRect(w * 0.08, h * 0.35, w * 0.3, 2); x.fillRect(w * 0.08, h * 0.62, w * 0.3, 2) })
+  const lacquer = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: stamp, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 })
+  { const uv = bodyG.attributes.uv, p = bodyG.attributes.position; bodyG.computeBoundingBox(); for (let k = 0; k < uv.count; k++) uv.setXY(k, (p.getX(k) - bodyG.boundingBox.min.x) / (L - cone), 0.5) }
+  const body = new THREE.Mesh(bodyG, lacquer); g.add(body)
+  const capM = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.3, clearcoat: 1 })
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, 0.006, 6), capM); cap.rotation.z = Math.PI / 2; cap.rotation.x = Math.PI / 6; cap.position.x = -0.003; g.add(cap)
+  const cedar = new THREE.MeshStandardMaterial({ color: 0xd2a679, roughness: 0.85 })
+  const cn = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, r * 0.98, cone, 24), cedar); cn.rotation.z = -Math.PI / 2; cn.position.x = (L - cone - 0.006) + cone / 2; g.add(cn)
+  const lead = new THREE.Mesh(new THREE.ConeGeometry(0.0009, 0.004, 16), new THREE.MeshStandardMaterial({ color: 0x2d2d30, metalness: 0.6, roughness: 0.35 })); lead.rotation.z = -Math.PI / 2; lead.position.x = (L - cone - 0.006) + cone + 0.002; g.add(lead)
+  g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true } })
+  g.position.set(0.08, Y + 0.003 + r * 0.866, 0.2); g.rotation.y = 0.55; desk.add(g)
+}
+
 // the lamp's own light: warm, a pool on the mat
 // ── the lamp: a scanned clamp-on architect's lamp, gripping the back edge of the desk
 const bulbM = new THREE.MeshStandardMaterial({ color: 0xfff6e8, emissive: 0xffd9a0, emissiveIntensity: 1.5 })
