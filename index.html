@@ -350,7 +350,7 @@ place('desk_lamp_arm_01', -0.62, -DD / 2 + 0.03, LAMP_RY, { scale: 0.7, y: Y - 0
   const wb0 = new THREE.Box3().setFromObject(o), wallZ = -DD / 2 - 0.04
   if (wb0.min.z < wallZ + 0.02) o.position.z += wallZ + 0.02 - wb0.min.z
   let head = null; o.traverse((m) => { if (m.isMesh && m.name === 'Box001_1') head = m })
-  if (head) { const hb = new THREE.Box3().setFromObject(head); hb.getCenter(bulbW); spot.position.copy(bulbW); spot.target.position.set(-0.14, Y, 0.1) }
+  if (head) { const hb = new THREE.Box3().setFromObject(head); hb.getCenter(bulbW); spot.target.position.set(-0.14, Y, 0.1); spot.position.copy(bulbW).add(spot.target.position.clone().sub(bulbW).normalize().multiplyScalar(0.09)) }
 })
 const spot = new THREE.SpotLight(0xffd9a8, 6, 3, 0.7, 0.7, 1.6); spot.position.copy(bulbW); spot.target.position.copy(aim)
 spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.radius = 6; spot.shadow.bias = -0.0004
