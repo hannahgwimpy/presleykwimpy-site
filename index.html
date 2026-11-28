@@ -88,7 +88,7 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
 .page.pics > img.in { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { .page.pics > img { opacity: 1; transform: none; transition: none; } }
 .proc-h { margin: 18px 14px 4px !important; font: 500 11px/1 var(--mono) !important; letter-spacing: 0.12em; text-transform: uppercase; color: #bdb6aa; }
-.proc { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px; }
+.proc { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .proc img { aspect-ratio: 4 / 3; object-fit: cover; }
 .pages.scroll, .pages.index { width: calc(100vw - 32px); height: calc(100vh - 96px); aspect-ratio: auto; }
 .pages.scroll { grid-template-columns: minmax(260px, 28%) 1fr; }
