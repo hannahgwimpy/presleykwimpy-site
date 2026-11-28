@@ -200,9 +200,10 @@ const pbr = (name, repX, repY, extra = {}, rot = 0) => {
 }
 
 // ── the desk: red oak, a thick top with eased edges, tapered legs
+const LAMP_RY = -0.75
 const Y = 0.76, DW = 1.8, DD = 0.85, DT = 0.04
 // rubbed with a dark oil and lacquered: the clearcoat gives the soft sheen
-const oak = (rx, ry, rot = Math.PI / 2) => { const m = pbr('oak_veneer_01', rx, ry, {}, rot); return new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, aoMap: m.aoMap, color: 0x8f5440, roughness: 0.8, clearcoat: 0.6, clearcoatRoughness: 0.28, envMapIntensity: 1.0 }) }
+const oak = (rx, ry, rot = Math.PI / 2) => { const m = pbr('oak_veneer_01', rx, ry, {}, rot); return new THREE.MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap, aoMap: m.aoMap, color: 0x8a6e58, roughness: 0.8, clearcoat: 0.45, clearcoatRoughness: 0.28, envMapIntensity: 1.0 }) }
 const oakTop = oak(0.9, 1.9), oakLeg = oak(0.15, 1.0, 0)
 const desk = new THREE.Group(); scene.add(desk)
 const gilt = new THREE.MeshPhysicalMaterial({ color: 0xd8a64a, metalness: 1, roughness: 0.28, clearcoat: 0.3 })
@@ -327,8 +328,6 @@ place('binder_notebook', -0.12, 0.12, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'b
   { const t = washi('portfolio', 'sage'); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
 })
 place('dining_chair_02', -0.5, 0.6, Math.PI + 0.35, { y: 0.012 })
-place('book_encyclopedia_set_01', 0.62, -0.32, -0.15, { scale: 0.8 })
-place('potted_plant_04', 0.82, -0.3, 0.6, { scale: 0.35 })
 place('vintage_video_camera', 0.48, -0.1, -2.4, { id: 'about', label: 'About' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3())
   const t = washi('about me', 'clay'); t.rotation.set(-Math.PI / 2, 0, 0.18); t.position.set(c.x + 0.02, Y + 0.0006, b.max.z + 0.018); desk.add(t); pickable(t, 'about', 'About')
@@ -346,39 +345,16 @@ const res = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), new THREE.Mesh
 pickable(res, 'resume', 'Résumé')
 
 // the lamp's own light: warm, a pool on the mat
-// ── the lamp: an Anglepoise, built so it can be posed. Cast-iron base, chrome arms and springs, enamel shade
-const lamp = new THREE.Group(); desk.add(lamp)
-const chrome = new THREE.MeshPhysicalMaterial({ color: 0xd8d8d8, metalness: 1, roughness: 0.18 })
-const iron = new THREE.MeshPhysicalMaterial({ color: 0x1c1b1a, metalness: 0.4, roughness: 0.45, clearcoat: 0.6 })
-const enamel = new THREE.MeshPhysicalMaterial({ color: 0x1f3d34, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 })
-const rod = (a, b, r, m) => { const d = b.clone().sub(a), g = new THREE.CylinderGeometry(r, r, d.length(), 20); const o = new THREE.Mesh(g, m); o.position.copy(a).addScaledVector(d, 0.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; lamp.add(o); return o }
-const knuckle = (p, r = 0.011) => { const k = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), iron); k.position.copy(p); k.castShadow = true; lamp.add(k) }
-const spring = (a, b, r = 0.006, turns = 26) => { const d = b.clone().sub(a), L = d.length(); const pts = []; for (let i = 0; i <= turns * 12; i++) { const t = i / (turns * 12), q = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(q) * r, t * L, Math.sin(q) * r)) } const o = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), turns * 12, 0.0011, 6), chrome); o.position.copy(a); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); o.castShadow = true; lamp.add(o) }
-const LB = new THREE.Vector3(-0.66, Y, -0.24)
-const base1 = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.022, 48), iron); base1.position.set(LB.x, Y + 0.011, LB.z); base1.castShadow = base1.receiveShadow = true; lamp.add(base1)
-const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.068, 0.018, 48), iron); base2.position.set(LB.x, Y + 0.031, LB.z); base2.castShadow = true; lamp.add(base2)
-const pivot = new THREE.Vector3(LB.x, Y + 0.06, LB.z), elbow = new THREE.Vector3(-0.62, Y + 0.42, -0.31), wrist = new THREE.Vector3(-0.34, Y + 0.47, -0.06)
-const side = new THREE.Vector3(0.012, 0, -0.008)
-rod(new THREE.Vector3(LB.x, Y + 0.04, LB.z), pivot, 0.008, iron); knuckle(pivot, 0.014)
-rod(pivot.clone().add(side), elbow.clone().add(side), 0.0045, chrome); rod(pivot.clone().sub(side), elbow.clone().sub(side), 0.0045, chrome)
-spring(pivot.clone().add(new THREE.Vector3(0.03, 0.01, 0.02)), elbow.clone().lerp(pivot, 0.45).add(new THREE.Vector3(0.025, 0, 0.02)))
-spring(pivot.clone().add(new THREE.Vector3(-0.02, 0.01, 0.03)), elbow.clone().lerp(pivot, 0.5).add(new THREE.Vector3(-0.02, 0, 0.03)))
-knuckle(elbow, 0.012)
-rod(elbow.clone().add(side), wrist.clone().add(side), 0.0042, chrome); rod(elbow.clone().sub(side), wrist.clone().sub(side), 0.0042, chrome)
-spring(elbow.clone().add(new THREE.Vector3(0, 0.02, 0)), elbow.clone().lerp(wrist, 0.4).add(new THREE.Vector3(0, 0.03, 0)), 0.005, 18)
-knuckle(wrist, 0.01)
-const prof = [[0.006, 0], [0.014, 0.004], [0.016, 0.03], [0.024, 0.05], [0.05, 0.085], [0.07, 0.115], [0.072, 0.12]].map(([r, y]) => new THREE.Vector2(r, -y))
-const shade = new THREE.Group(); shade.position.copy(wrist); lamp.add(shade)
-const shOut = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), enamel); shOut.castShadow = true; shade.add(shOut)
-const shIn = new THREE.Mesh(new THREE.LatheGeometry(prof.map((v) => new THREE.Vector2(v.x * 0.97, v.y)), 64), new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.6, side: THREE.BackSide })); shade.add(shIn)
+// ── the lamp: a scanned clamp-on architect's lamp, gripping the back edge of the desk
 const bulbM = new THREE.MeshStandardMaterial({ color: 0xfff6e8, emissive: 0xffd9a0, emissiveIntensity: 1.5 })
-const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.022, 24, 16), bulbM); bulb.position.y = -0.075; shade.add(bulb)
-const aim = new THREE.Vector3(-0.16, Y, 0.1)
-shade.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), aim.clone().sub(wrist).normalize())
-lamp.traverse((m) => { if (m.isMesh) m.receiveShadow = true })
-pickable(lamp, 'lamp', 'Lights')
-const bulbW = new THREE.Vector3(); shade.updateMatrixWorld(true); bulb.getWorldPosition(bulbW)
-const spot = new THREE.SpotLight(0xffd9a8, 6, 3, 0.62, 0.7, 1.6); spot.position.copy(bulbW); spot.target.position.copy(aim)
+const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.018, 24, 16), bulbM)
+const aim = new THREE.Vector3(-0.16, Y, 0.1), bulbW = new THREE.Vector3(-0.42, Y + 0.5, -0.12)
+place('desk_lamp_arm_01', -0.62, -DD / 2 + 0.03, LAMP_RY, { scale: 0.7, y: Y - 0.06, id: 'lamp', label: 'Lights', shadow: false }).then((o) => {
+  window.__lamp = o
+  let head = null; o.traverse((m) => { if (m.isMesh && m.name === 'Box001_1') head = m })
+  if (head) { const hb = new THREE.Box3().setFromObject(head); hb.getCenter(bulbW); spot.position.copy(bulbW); bulb.position.copy(bulbW).add(new THREE.Vector3(0, -0.02, 0)); desk.add(bulb) }
+})
+const spot = new THREE.SpotLight(0xffd9a8, 6, 3, 0.7, 0.7, 1.6); spot.position.copy(bulbW); spot.target.position.copy(aim)
 spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.radius = 6; spot.shadow.bias = -0.0004
 scene.add(spot, spot.target)
 let coverTo = 0
