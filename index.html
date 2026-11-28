@@ -350,7 +350,11 @@ const bulbM = new THREE.MeshStandardMaterial({ color: 0xfff6e8, emissive: 0xffd9
 const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.018, 24, 16), bulbM)
 const aim = new THREE.Vector3(-0.16, Y, 0.1), bulbW = new THREE.Vector3(-0.42, Y + 0.5, -0.12)
 place('desk_lamp_arm_01', -0.62, -DD / 2 + 0.03, LAMP_RY, { scale: 0.7, y: Y - 0.06, id: 'lamp', label: 'Lights', shadow: false }).then((o) => {
-  window.__lamp = o
+  // matte black enamel instead of orange
+  o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.map = null; m.material.color.set(0x1d1c1a); m.material.roughness = 0.42; m.material.metalness = 0.25; m.material.needsUpdate = true } })
+  // keep it clear of the wall: slide forward until its back is 2cm off the plaster
+  const wb0 = new THREE.Box3().setFromObject(o), wallZ = -DD / 2 - 0.04
+  if (wb0.min.z < wallZ + 0.02) o.position.z += wallZ + 0.02 - wb0.min.z
   let head = null; o.traverse((m) => { if (m.isMesh && m.name === 'Box001_1') head = m })
   if (head) { const hb = new THREE.Box3().setFromObject(head); hb.getCenter(bulbW); spot.position.copy(bulbW); bulb.position.copy(bulbW).add(new THREE.Vector3(0, -0.02, 0)); desk.add(bulb) }
 })
