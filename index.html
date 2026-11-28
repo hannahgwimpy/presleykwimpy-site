@@ -39,7 +39,7 @@ canvas#scene.hot { cursor: pointer; }
 .hint .cur { display: none; }
 @keyframes blink { 50% { opacity: 0; } }
 
-.back { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 22px); right: calc(max(20px, env(safe-area-inset-right, 0px)) + 48px); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); border: 0; border-radius: 999px; font: 500 13px/1 var(--mono); padding: 10px 16px; cursor: pointer; }
+.back { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 22px); right: max(20px, env(safe-area-inset-right, 0px)); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); border: 0; border-radius: 999px; font: 500 13px/1 var(--mono); padding: 10px 16px; cursor: pointer; }
 .back:focus-visible, .chip:focus-visible, .sheet a:focus-visible { outline: 2px solid var(--pin); outline-offset: 2px; }
 
 /* the sheet: what an object opens. Drawn like a pinned presentation board: a title block, spaced caps, drawings */
@@ -133,7 +133,6 @@ body:has(.folio.open) .chips { opacity: 0; pointer-events: none; }
   <span class="chip time" id="clock">--:--:--</span>
 </div>
 <div class="hint" id="hint">Click an item</div>
-<button class="theme" id="theme" aria-label="Switch to dark mode">☾</button>
 <button class="back" id="back" hidden>← Desk</button>
 
 <div class="folio" id="folio" hidden>
@@ -468,9 +467,8 @@ addEventListener('resize', size); size()
 const tmp = new THREE.Vector3(), clk = new THREE.Clock()
 let theme = 'light'
 try { theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch { theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }
-const themeBtn = document.getElementById('theme')
-function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t) } catch {} ; themeBtn.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'); themeBtn.textContent = t === 'dark' ? '☀︎' : '☾' }
-themeBtn.addEventListener('click', () => setTheme(theme === 'dark' ? 'light' : 'dark')); setTheme(theme)
+function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t) } catch {} ; }
+setTheme(theme)
 let night = theme === 'dark' ? 1 : 0
 function frame() {
   const dt = Math.min(0.05, clk.getDelta())
