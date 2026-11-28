@@ -249,9 +249,11 @@ fade.colorSpace = THREE.NoColorSpace
 const floorM = pbr('herringbone_brick', 7, 7, { alphaMap: fade, transparent: true, depthWrite: false, color: 0xc9b4a2 }); fade.repeat.set(1, 1)
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), floorM)
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor)
-// the rug: a woven jacquard, thick enough to have an edge
-const rugM = pbr('poly_wool_herringbone', 6, 4.1, { color: 0xe8dcc8 })
-const rug = new THREE.Mesh(new RoundedBoxGeometry(3.2, 0.012, 2.2, 2, 0.005), rugM); rug.position.set(0, 0.006, 0.05); rug.receiveShadow = true; rug.castShadow = true; scene.add(rug)
+// the wall it stands against: lime plaster, an oak skirting board
+const plaster = pbr('clay_plaster', 3, 1.6)
+const wallM = new THREE.MeshStandardMaterial({ color: 0xe6d6bd, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.95 })
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.4), wallM); wall.position.set(0, 1.7, -DD / 2 - 0.04); wall.receiveShadow = true; scene.add(wall)
+const skirt = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 0.018), oakLeg); skirt.position.set(0, 0.06, -DD / 2 - 0.031); skirt.castShadow = skirt.receiveShadow = true; scene.add(skirt)
 
 // soft contact shadow where an object meets the oak
 const blob = tex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.55, 'rgba(0,0,0,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h) })
@@ -370,7 +372,7 @@ const pinUp = () => {}
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 const views = {
-  home: { pos: V(0.62, 2.35, 1.35), look: V(-0.04, 0.76, -0.04) },
+  home: { pos: V(0.55, 1.75, 1.75), look: V(-0.05, 0.86, -0.15) },
   portfolio: { pos: V(-0.1, 1.35, 0.55), look: V(-0.14, 0.76, 0.06) },
   about: { pos: V(0.9, 1.0, 0.35), look: V(0.5, 0.84, -0.12) },
   resume: { pos: V(0.45, 1.25, 0.42), look: V(0.4, 0.76, 0.18) },
@@ -473,7 +475,7 @@ const clock = document.getElementById('clock')
 const tickC = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) }
 tickC(); setInterval(tickC, 1000)
 function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 44 : 30; camera.updateProjectionMatrix()
-  views.home.pos.set(...(w < h ? [0.7, 3.1, 1.9] : [0.62, 2.35, 1.35])); if (at === 'home') cam.toPos.copy(views.home.pos) }
+  views.home.pos.set(...(w < h ? [0.55, 2.2, 2.7] : [0.55, 1.75, 1.75])); if (at === 'home') cam.toPos.copy(views.home.pos) }
 addEventListener('resize', size); size()
 const tmp = new THREE.Vector3(), clk = new THREE.Clock()
 let theme = 'light'
