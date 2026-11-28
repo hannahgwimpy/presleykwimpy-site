@@ -513,11 +513,11 @@ function frame() {
   tmp.copy(cam.pos); if (at === 'home' && !reduce) { tmp.x += par.x * 0.12; tmp.y -= par.y * 0.06 }
   camera.position.copy(tmp); camera.lookAt(cam.look)
   night += ((theme === 'dark' ? 1 : 0) - night) * (reduce ? 1 : Math.min(1, dt * 5))
-  const envK = 0.6 - 0.52 * night
+  const envK = 0.6 - 0.34 * night
   if (Math.abs(envK - lastEnv) > 0.002) { lastEnv = envK; scene.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { if (mt.userData.env0 === undefined) mt.userData.env0 = mt.envMapIntensity ?? 1; mt.envMapIntensity = mt.userData.env0 * envK } }) }
-  key.intensity = 1.8 - 1.65 * night; key.color.setRGB(1 - 0.4 * night, 0.86 - 0.12 * night, 0.7 + 0.15 * night)
-  spot.intensity = 2.5 + 9 * night; bulbM.emissiveIntensity = 1.2 + 3 * night
-  renderer.toneMappingExposure = 1.0 - 0.1 * night
+  key.intensity = 1.8 - 1.3 * night; key.color.setRGB(1 - 0.35 * night, 0.86 - 0.04 * night, 0.7 + 0.3 * night)
+  spot.intensity = 2.5 + 6 * night; bulbM.emissiveIntensity = 1.2 + 3 * night
+  renderer.toneMappingExposure = 1.0
   grade.uniforms.t.value = clk.elapsedTime; composer.render()
   requestAnimationFrame(frame)
 }
