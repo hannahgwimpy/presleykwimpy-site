@@ -258,7 +258,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), floorM)
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor)
 // the wall it stands against: lime plaster, an oak skirting board
 const plaster = pbr('clay_plaster', 3, 1.6)
-const wallM = new THREE.MeshStandardMaterial({ color: 0xe6d6bd, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.95 })
+const wallM = new THREE.MeshStandardMaterial({ color: 0xe6d6bd, normalMap: plaster.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughness: 1, metalness: 0 })
 const wall = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.4), wallM); wall.position.set(0, 1.7, -DD / 2 - 0.04); wall.receiveShadow = true; scene.add(wall)
 const skirt = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 0.018), oakLeg); skirt.position.set(0, 0.06, -DD / 2 - 0.031); skirt.castShadow = skirt.receiveShadow = true; scene.add(skirt)
 
@@ -335,7 +335,7 @@ const paper = tex(850, 1100, (x, w, h) => {
   x.fillRect(70, 190, w - 140, 2)
   for (let s = 0; s < 4; s++) { x.fillStyle = '#1d1b19'; x.fillRect(70, 240 + s * 210, 150, 10); x.fillStyle = '#b5b1a8'; for (let i = 0; i < 6; i++) x.fillRect(70, 280 + s * 210 + i * 24, w - 140 - (i * 53 % 160), 5) }
 })
-const res = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), new THREE.MeshStandardMaterial({ map: paper, roughness: 0.92 })); res.rotation.x = -Math.PI / 2; res.rotation.z = -0.22; res.position.set(0.4, Y + 0.0008, 0.2); res.receiveShadow = true; desk.add(res)
+const res = new THREE.Mesh(new THREE.PlaneGeometry(0.216, 0.279), new THREE.MeshStandardMaterial({ map: paper, roughness: 0.95, color: 0xd9d4ca })); res.rotation.x = -Math.PI / 2; res.rotation.z = -0.22; res.position.set(0.4, Y + 0.0008, 0.2); res.receiveShadow = true; desk.add(res)
 pickable(res, 'resume', 'Résumé')
 
 // the lamp's own light: warm, a pool on the mat
@@ -350,7 +350,7 @@ place('desk_lamp_arm_01', -0.62, -DD / 2 + 0.03, LAMP_RY, { scale: 0.7, y: Y - 0
   const wb0 = new THREE.Box3().setFromObject(o), wallZ = -DD / 2 - 0.04
   if (wb0.min.z < wallZ + 0.02) o.position.z += wallZ + 0.02 - wb0.min.z
   let head = null; o.traverse((m) => { if (m.isMesh && m.name === 'Box001_1') head = m })
-  if (head) { const hb = new THREE.Box3().setFromObject(head); hb.getCenter(bulbW); spot.position.copy(bulbW); spot.target.position.set(bulbW.x + 0.05, Y, bulbW.z + 0.12) }
+  if (head) { const hb = new THREE.Box3().setFromObject(head); hb.getCenter(bulbW); spot.position.copy(bulbW); spot.target.position.set(-0.14, Y, 0.1) }
 })
 const spot = new THREE.SpotLight(0xffd9a8, 6, 3, 0.7, 0.7, 1.6); spot.position.copy(bulbW); spot.target.position.copy(aim)
 spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.radius = 6; spot.shadow.bias = -0.0004
@@ -486,7 +486,8 @@ let theme = 'light'
 try { theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') } catch { theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }
 function setTheme(t) { theme = t; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t) } catch {} ; }
 setTheme(theme)
-let night = theme === 'dark' ? 1 : 0
+let night = theme === 'dark' ? 1 : 0, lastEnv = -1
+setInterval(() => { lastEnv = -1 }, 2000) // re-apply as models finish loading
 function frame() {
   const dt = Math.min(0.05, clk.getDelta())
   const k = reduce ? 1 : 1 - Math.pow(0.025, dt)
@@ -494,7 +495,8 @@ function frame() {
   tmp.copy(cam.pos); if (at === 'home' && !reduce) { tmp.x += par.x * 0.12; tmp.y -= par.y * 0.06 }
   camera.position.copy(tmp); camera.lookAt(cam.look)
   night += ((theme === 'dark' ? 1 : 0) - night) * (reduce ? 1 : Math.min(1, dt * 5))
-  scene.environmentIntensity = 0.6 - 0.5 * night
+  const envK = 0.6 - 0.52 * night
+  if (Math.abs(envK - lastEnv) > 0.002) { lastEnv = envK; scene.traverse((m) => { if (m.isMesh) for (const mt of [].concat(m.material)) { if (mt.userData.env0 === undefined) mt.userData.env0 = mt.envMapIntensity ?? 1; mt.envMapIntensity = mt.userData.env0 * envK } }) }
   key.intensity = 1.8 - 1.65 * night; key.color.setRGB(1 - 0.4 * night, 0.86 - 0.12 * night, 0.7 + 0.15 * night)
   spot.intensity = 2.5 + 9 * night; bulbM.emissiveIntensity = 1.2 + 3 * night
   renderer.toneMappingExposure = 1.0 - 0.1 * night
