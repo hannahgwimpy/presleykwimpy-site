@@ -15,10 +15,10 @@
   --display: 'Instrument Serif', Georgia, serif;
   --mono: 'Inter Tight', system-ui, sans-serif;
   color-scheme: light;
-  --room: radial-gradient(120% 90% at 50% 30%, #f1e7da 0%, #dccbb6 55%, #b79e85 100%) fixed;
+  --room: radial-gradient(120% 90% at 50% 28%, #f3dcb4 0%, #dcab73 45%, #a9683f 82%, #7c4527 100%) fixed;
   --text: #161514; --glass: rgba(255, 250, 242, 0.62);
 }
-:root[data-theme="dark"] { color-scheme: dark; --room: radial-gradient(120% 90% at 40% 35%, #3a2c22 0%, #1d1713 55%, #0c0a09 100%) fixed; --text: #f1e9dc; --glass: rgba(40, 32, 26, 0.6); }
+:root[data-theme="dark"] { color-scheme: dark; --room: radial-gradient(120% 90% at 40% 35%, #4a2c1a 0%, #24140b 55%, #0e0804 100%) fixed; --text: #f1e9dc; --glass: rgba(40, 32, 26, 0.6); }
 .theme { position: fixed; z-index: 4; top: calc(env(safe-area-inset-top, 0px) + 22px); right: max(20px, env(safe-area-inset-right, 0px)); width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); font: 16px/1 var(--mono); cursor: pointer; }
 html, body { height: 100%; }
 body { background: var(--room); transition: background .6s; color: var(--ink); overflow: hidden; font-family: var(--mono); }
@@ -230,7 +230,6 @@ function cabriole(sx, sz) {
   return leg
 }
 for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const l = cabriole(sx, sz); l.position.set(sx * (DW / 2 - 0.08), 0, sz * (DD / 2 - 0.08)); desk.add(l) }
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.22 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor)
 
 // ── cutting mat (canvas drawn: dark green, fine grid, worn)
 const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
@@ -242,6 +241,17 @@ const matTex = tex(2048, 1365, (x, w, h) => {
   x.globalAlpha = 0.07; x.strokeStyle = '#ffffff'; for (let i = 0; i < 160; i++) { const a = Math.random() * w, b = Math.random() * h, t = Math.random() * 6.28, L = 40 + Math.random() * 260; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(t) * L, b + Math.sin(t) * L); x.stroke() }
 })
 const cm = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.003, 0.6, 2, 0.0012), new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.85 })); cm.position.set(-0.15, Y + 0.0015, 0.08); cm.rotation.y = 0.03; cm.receiveShadow = true; desk.add(cm)
+
+// ── the room: a cotto floor that fades into the plaster, and a worn Tuscan rug under the desk
+const R = (a, b) => a + Math.random() * (b - a)
+const fade = tex(512, 512, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, w * 0.12, w / 2, h / 2, w / 2); g.addColorStop(0, '#fff'); g.addColorStop(1, '#000'); x.fillStyle = g; x.fillRect(0, 0, w, h) })
+fade.colorSpace = THREE.NoColorSpace
+const floorM = pbr('herringbone_brick', 7, 7, { alphaMap: fade, transparent: true, depthWrite: false, color: 0xd9b8a0 }); fade.repeat.set(1, 1)
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 9.6), floorM)
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor)
+// the rug: a woven jacquard, thick enough to have an edge
+const rugM = pbr('quatrefoil_jacquard_fabric', 5, 3.4, { color: 0x9c7466 })
+const rug = new THREE.Mesh(new RoundedBoxGeometry(3.2, 0.012, 2.2, 2, 0.005), rugM); rug.position.set(0, 0.006, 0.05); rug.receiveShadow = true; rug.castShadow = true; scene.add(rug)
 
 // soft contact shadow where an object meets the oak
 const blob = tex(128, 128, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.55, 'rgba(0,0,0,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h) })
@@ -302,6 +312,7 @@ place('binder_notebook', -0.12, 0.12, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'b
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3())
   { const t = washi('portfolio', 'sage'); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
 })
+place('dining_chair_02', -0.5, 0.6, Math.PI + 0.35, { y: 0.012 })
 place('vintage_video_camera', 0.48, -0.1, -2.4, { id: 'about', label: 'About' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3())
   const t = washi('about me', 'clay'); t.rotation.set(-Math.PI / 2, 0, 0.18); t.position.set(c.x + 0.02, Y + 0.0006, b.max.z + 0.018); desk.add(t); pickable(t, 'about', 'About')
