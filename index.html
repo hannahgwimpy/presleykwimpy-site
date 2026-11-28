@@ -297,7 +297,7 @@ function washiTex(text, kind, H = 160) {
 function washi(text, kind, hgt = 0.042) {
   const map = washiTex(text, kind), len = hgt * map.image.width / map.image.height
   const m = new THREE.Mesh(new THREE.PlaneGeometry(len, hgt), new THREE.MeshStandardMaterial({ map, transparent: true, roughness: 0.8, envMapIntensity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
-  m.renderOrder = 3; m.receiveShadow = true; return m
+  m.renderOrder = 3; m.receiveShadow = true; m.castShadow = false; return m
 }
 
 const pickables = []
@@ -319,7 +319,7 @@ function place(name, x, z, ry, opts = {}) {
 }
 place('binder_notebook', -0.12, 0.12, 0.12, { y: Y + 0.003, scale: 1.7, hide: 'binder_notebook', id: 'portfolio', label: 'Portfolio' }).then((o) => {
   const b = o.userData.box, c = b.getCenter(new THREE.Vector3())
-  { const t = washi('portfolio', 'sage'); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
+  { const t = washi('portfolio', 'sage'); t.rotation.set(-Math.PI / 2, 0, 0.12 + 0.07); t.position.set(c.x + 0.025, b.max.y + 0.0012, c.z + (b.max.z - c.z) * 0.62); { const rc = new THREE.Raycaster(new THREE.Vector3(t.position.x, b.max.y + 0.1, t.position.z), new THREE.Vector3(0, -1, 0)); const vis = []; o.traverse((m) => { if (m.isMesh && m.visible) vis.push(m) }); const hit = rc.intersectObjects(vis, false)[0]; if (hit) t.position.y = hit.point.y + 0.0006 } desk.add(t); pickable(t, 'portfolio', 'Portfolio') }
 })
 place('dining_chair_02', -0.5, 0.6, Math.PI + 0.35, { y: 0.012 })
 place('vintage_video_camera', 0.48, -0.1, -2.4, { id: 'about', label: 'About' }).then((o) => {
